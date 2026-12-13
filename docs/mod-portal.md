@@ -1,68 +1,62 @@
 # Todo Planner
 
-Based on [Todo Manager](https://mods.factorio.com/mod/todo-manager) by Kardorio, with status buttons, undo, an archive,
-search, a next-task button, export/import and many smaller improvements.
-Todo Planner cannot be enabled together with Todo Manager.
+Your factory's to-do list, inside the game. Write down what you want to build, break it
+into steps from its recipe, pin what you are working on and tick it off in one click.
 
-## Why another todo list?
+Based on [Todo Manager](https://mods.factorio.com/mod/todo-manager) by Kardorio, with
+status buttons, undo, an archive, search, a next-task button, export/import and many smaller
+improvements. Todo Planner cannot be enabled together with Todo Manager.
 
-Because planning your factory should be quick, even when you are browsing hundreds
-of unfamiliar items and fluids.
+## Capture a goal in seconds
 
-**See a component you need? Turn its icon into a task.** Hover an item, fluid or
-recipe icon and press **Ctrl + Shift + left-click**. It works wherever Factorio
-exposes a hovered prototype, including either panel of Factoriopedia, your inventory
-and mod interfaces. The task opens with the component already selected and its
-localized name filled in. Add a note if needed, then save — no need to type the
-component's name by hand. The shortcut is configurable in Factorio's controls.
+- **Ctrl + Shift + click** any item, fluid or recipe icon (inventory, Factoriopedia, other
+  mods' windows) to create a task for it, with its name and icon already filled in.
+- Type **`/todo Fix the iron belt`** to note something where you stand: the task remembers
+  the spot and is pinned right away.
+- **Enter** saves a task; **Ctrl + Enter** saves it and starts the next one.
 
-**Need to remember something right here? Type `/todo Build a new station`.**
-The task is created immediately with your current position and surface, and pinned
-to your pinned tasks panel. Keep building and come back to that exact spot later.
+![Pinned tasks panel and task list](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/management.png)
 
-From there, organize your goals into subtasks and explore their recipe ingredients
-one step at a time, while you stay in charge of your factory.
+## Stay on track
 
-## Plan while you play
-
-- Create a task with `/todo Build a new station`. Your current position and surface are saved automatically.
-- Organize goals into tasks and subtasks, with notes, priorities and statuses.
-- Change a status in one click with the ▶ In progress, ✔ Done and ✖ Ignore buttons. Marked something done by mistake? The message that appears has an **Undo** button.
-- The top bar button always shows your next unfinished task. Right-click it, or press **Ctrl + Shift + D**, when it is done.
-- Finished tasks move to an **Archive**, where they can be reopened. Finishing a task with open subtasks asks before finishing them too.
-- **Search** your tasks (Ctrl + F) and filter goals by planet or space platform.
-- Pin individual tasks in the pinned tasks panel, with cards, hierarchy and progress. Pinning a parent does not pin its children.
-- Click a pinned task's title or icon to open it, including plain notes without an associated item.
-- The editor lists every subtask, finished ones included, and takes you back to the parent when you are done.
-- Preview a saved location and jump to it on the map.
-- When deleting a task, choose whether to keep its subtasks or remove the entire branch.
+- **▶ In progress, ✔ Done and ✖ Ignore** buttons on every task. Done by mistake? Click **Undo**.
+- The **top bar button** always shows your next unfinished task. Right-click it, or press
+  **Ctrl + Shift + D**, when it is done.
+- **Pin** the tasks you are working on to a compact panel, with their subtasks and progress.
+- Finished tasks move to an **Archive**, where you can reopen them. **Search** with Ctrl + F
+  and filter by planet.
 
 ![Marking a task done, with the next task and an Undo button](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/undo.png)
 
-## Turn recipes into next steps
+## Break recipes into steps
 
-Choose an item, fluid or recipe using Factorio's native selector and search.
-Inspect its ingredients and add only the components you need as subtasks.
-Expand each branch when you are ready: no entire production chain is generated automatically.
+Pick a recipe to see its ingredients, then add only the ones you need as subtasks. Nothing is
+generated for you and alternative recipes stay your choice. Quantities are per craft; machines
+and productivity are not simulated.
 
-Alternative recipes remain your choice. Unresearched recipes appear in red and can
-be hidden. A book button opens the selected recipe in Factoriopedia.
+![Task editor with recipe ingredients](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/editor.png)
 
-Quantities are theoretical; machines, productivity bonuses and factory balancing
-are not simulated. Parents can follow their subtasks automatically (In progress, and optionally Done) through the map-wide automation settings.
+## Remember where the work is
 
-![Task editor with location preview and recipe ingredients](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/editor.png)
+Save a location with any task, preview it in the editor and open it on the map.
 
-## Your save keeps your plan
+![Task editor with a saved location](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/location.png)
 
-Tasks and preferences are stored inside the save and travel with it between computers.
-Tasks are shared between players; pins and the panel settings are personal.
-**Export** all tasks, or one goal, as a string to reuse a plan in another save.
+## Your plan lives in your save
 
-![Task management with grouped goals and nested subtasks](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/management.png)
+Tasks are stored in the save and shared by everyone in multiplayer; pins and panel settings
+are personal. **Export** all tasks, or one goal, as a string to reuse a plan in another save.
+Parent tasks can update themselves when their subtasks start or finish.
 
-- Requires **Factorio 2.1**.
-- English and French interfaces.
-- No required content mod, Todo List dependency or external service.
-- Reads recipes and ingredients from the prototypes of installed mods.
+![Settings](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/settings.png)
+
+## Details
+
+- Requires Factorio 2.1. Space Age is optional.
+- English and French.
+- Works with the items and recipes of other mods.
 - MIT license. Original mod by Kardorio, Todo Planner by jorexe.
+
+---
+
+*The thumbnail and the code were made with the help of AI.*
