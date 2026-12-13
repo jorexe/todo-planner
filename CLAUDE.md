@@ -3,8 +3,9 @@
 Factorio 2.1 mod: a task list with subtasks, production goals, locations, a pinned tasks panel and a top-bar
 "next task" button. Todo Planner (`todo-planner`, author `jorexe` on the mod portal) is based on Todo Manager
 (MIT, upstream https://github.com/Kardorio/todo, mod portal `todo-manager` by `kardagan`). The repository is
-https://github.com/jorexe/todo-planner (public, remote `planner`, default branch `main`). Remote `origin`
-is upstream; remote `fork` is the old GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
+https://github.com/jorexe/todo-planner (public, remote `origin`, default branch `main`), published at
+https://mods.factorio.com/mod/todo-planner. Remote `upstream` is Kardorio's repository; remote `fork` is the old
+GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
 
 - It is a separate mod: `info.json` declares `! todo-manager` (the GUI element names would clash), and saves made
   with Todo Manager do not carry their tasks over (mod storage is per mod name). Players move a plan with export/import.
@@ -26,6 +27,8 @@ Windows with the Steam copy of Factorio (Factorio must be closed):
 python -I tools/windows.py test                                   # full engine suite, must end with ALL ENGINE TESTS PASSED
 python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/
 python -I tools/windows.py install                                # back up and install the working tree into %APPDATA%/Factorio/mods
+python tools/publish.py release --dry-run                         # release checks + build, uploads nothing
+python tools/publish.py release | details | images <folder>       # mod portal (see "Workflow and releases")
 ```
 
 `FACTORIO_DIR` overrides the Factorio install folder. Upstream's own tooling (`./build.sh test|check|package`,
@@ -78,6 +81,24 @@ python -I tools/windows.py install                                # back up and 
   format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
   `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
   date and the same version in `info.json`.
+
+## Workflow and releases
+
+- Work in a worktree on a `feat/`, `fix/` or `chore/` branch from `origin/main`
+  (`git -C <clone> worktree add <clone>-worktrees/<branch> -b <branch> origin/main`), open a pull request on
+  `jorexe/todo-planner` and merge it into `main`. The main clone (`C:/Users/gomez/Development/todo-manager`)
+  is still checked out on upstream's `master`; the old `chore/fork-main` worktree is merged into `main`.
+- The user plays with the local build: `tools/windows.py install` overwrites the installed
+  `todo-planner_<version>.zip` (same name as the portal's). Keep `todo-manager` disabled in the mod list.
+- Merging publishes nothing. **Publish only when the user asks**, from an up-to-date `main`, with
+  `tools/publish.py release` (see `docs/development.md`, "Preparing a release"): bump `info.json`, date the top
+  changelog entry, merge, `release --dry-run`, then `release`. The portal text is `info.json` (title, summary)
+  plus `docs/mod-portal.md` (description, first heading dropped); keep that page in sync with features and run
+  `publish.py details` after changing it. Its screenshots are raw GitHub URLs on `main`; the gallery is
+  replaced with `publish.py images <folder>`.
+- The API key is in `~/.factorio-api-key` (needs `ModPortal: Upload Mods` and `ModPortal: Edit Mods`); never
+  print, log or commit it. The documented API can hide a mod (`deprecated`) but has no delete endpoint.
+- Back up a save (`%APPDATA%/Factorio/saves-backup/`) before any step that could change it.
 
 ## Tests
 
