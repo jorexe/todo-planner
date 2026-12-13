@@ -75,11 +75,24 @@ The recipe is only known directly when the hovered prototype is a recipe.
 
 ## Preparing a release
 
-1. Update the version in `info.json`, and the version and date of the top `changelog.txt` entry.
-2. Run the checks and review the screenshots.
-3. Build the archive with `./build.sh package` and check its contents. `docs/` stays out of the archive:
-   the portal page loads its screenshots from GitHub.
-4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on `main` of https://github.com/jorexe/todo-planner: check that they are reachable before publishing.
+Todo Planner is published at https://mods.factorio.com/mod/todo-planner.
+
+1. On a branch, bump the version in `info.json` and set the version and today's date on the top
+   `changelog.txt` entry. Run the tests, open a pull request and merge it into `main`.
+2. From an up-to-date checkout of `main`: `python tools/publish.py release --dry-run`. It refuses to
+   continue if the changelog and `info.json` disagree, the entry is not dated today, the version is
+   already on the portal, the tree is dirty or `HEAD` is not `origin/main`; then it builds the archive.
+3. `python tools/publish.py release` uploads `dist/todo-planner_<version>.zip` and refreshes the portal
+   title, summary (`info.json` description) and description (`docs/mod-portal.md` without its first heading).
+
+`python tools/publish.py details` only refreshes the portal text, and `python tools/publish.py images <folder>`
+replaces the gallery with the folder's PNG files in file name order. The tool reads a mod portal API key with
+the `ModPortal: Upload Mods` and `ModPortal: Edit Mods` usages from `~/.factorio-api-key`
+(`FACTORIO_API_KEY_FILE` overrides the path); create it on https://factorio.com/profile and never commit it.
+
+`docs/` stays out of the archive: the portal description loads its screenshots from `main` on GitHub
+(`https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/...`), so push new screenshots
+before referencing them.
 
 `thumbnail.png` is the 144 × 144 thumbnail included in the mod. Its original is
 `docs/images/portal-icon.png` (1024 × 1024). It was generated with Gemini from
@@ -88,4 +101,4 @@ metal planning board with three rows, each starting with an amber check button (
 lit, one dark) and a grey bar, an amber pin in the top-right corner, in the style of
 Factorio item icons, readable at 144 × 144, no text or logo.
 
-Building and merging in Git publish nothing to the portal.
+Building and merging in Git publish nothing to the portal; only `tools/publish.py` does.
