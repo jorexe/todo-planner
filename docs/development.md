@@ -14,6 +14,9 @@ catalog in `locale/` has exactly the English keys. No external Python package is
 `test` runs the Python build tests and the scenarios in a standalone Factorio 2.1
 engine. Steam engines are rejected.
 
+GitHub Actions (`.github/workflows/check.yml`) runs `check` and the Python build tests on every
+pull request and push to `main`. The engine scenarios are not run there: they need Factorio.
+
 `package` produces `dist/todo-planner_<version>.zip` from `info.json`.
 The archive contains only the mod, its documentation, its license and its changelog;
 the tests and their prototypes are not shipped. `clean` removes this mod's archives

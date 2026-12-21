@@ -1,0 +1,21 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.2
+        run: sudo apt-get update && sudo apt-get install -y liblua5.2-0
+      - name: Lua syntax and locale catalogs
+        run: ./build.sh check
+      - name: Python build tests
+        run: python3 -m unittest discover -s tests -p "test_*.py"
