@@ -91,7 +91,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 
 - Work in a worktree on a `feat/`, `fix/` or `chore/` branch from `origin/main`
   (`git -C <clone> worktree add <clone>-worktrees/<branch> -b <branch> origin/main`), open a pull request on
-  `jorexe/todo-planner` and merge it into `main`. The main clone (`C:/Users/gomez/Development/todo-manager`)
+  `jorexe/todo-planner` and merge it into `main` once the `Check` workflow (`.github/workflows/check.yml`:
+  `./build.sh check` + Python build tests on Ubuntu) is green; it does not run the engine suite, so still run
+  `tools/windows.py test` locally. The main clone (`C:/Users/gomez/Development/todo-manager`)
   is still checked out on upstream's `master`; the old `chore/fork-main` worktree is merged into `main`.
 - The user plays with the local build: `tools/windows.py install` overwrites the installed
   `todo-planner_<version>.zip` (same name as the portal's). Keep `todo-manager` disabled in the mod list.
