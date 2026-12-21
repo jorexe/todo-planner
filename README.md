@@ -1,7 +1,9 @@
 # Todo Planner
 
 Organize your industrial goals in **Factorio 2.1**: tasks, subtasks, locations and
-step-by-step recipe breakdowns. English and French interfaces.
+step-by-step recipe breakdowns. Available in English, French, German, Russian,
+Ukrainian, Polish, Czech, Spanish, Brazilian Portuguese, Simplified Chinese, Japanese
+and Korean.
 
 Todo Planner is based on [Todo Manager](https://mods.factorio.com/mod/todo-manager) by Kardorio (MIT). It adds status buttons, undo, an
 archive, search and a planet filter, a next-task button, export/import and more; see the
@@ -89,6 +91,13 @@ and enable **Todo Planner**. Restart Factorio after installing to load the short
 prototypes.
 
 Archives are built locally and are not versioned.
+
+## Translations
+
+English and French are maintained by hand; the other languages are first drafts that
+welcome review. Spotted an awkward or wrong string? Open an issue or a pull request on
+`locale/<language>/todo-planner.cfg`. Every catalog must have exactly the keys of
+`locale/en`; `./build.sh check` verifies it.
 
 ## Development
 
