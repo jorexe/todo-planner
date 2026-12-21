@@ -9,8 +9,8 @@ FACTORIO_BIN=/path/to/standalone-factorio/bin/x64/factorio ./build.sh test
 ./build.sh clean
 ```
 
-`check` compiles the Lua files with `liblua5.2.so.0` and checks the French and
-English translations. No external Python package is required.
+`check` compiles the Lua files with `liblua5.2.so.0` and checks that every
+catalog in `locale/` has exactly the English keys. No external Python package is required.
 `test` runs the Python build tests and the scenarios in a standalone Factorio 2.1
 engine. Steam engines are rejected.
 

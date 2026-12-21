@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.3.0
+Date: ????
+  Features:
+    - Added German, Russian, Ukrainian, Polish, Czech, Spanish, Brazilian Portuguese, Simplified Chinese,
+      Japanese and Korean translations.
+---------------------------------------------------------------------------------------------------
 Version: 1.2.0
 Date: 2026-12-13
   Info:

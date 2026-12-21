@@ -53,7 +53,9 @@ Parent tasks can update themselves when their subtasks start or finish.
 ## Details
 
 - Requires Factorio 2.1. Space Age is optional.
-- English and French.
+- Available in English, French, German, Russian, Ukrainian, Polish, Czech, Spanish, Brazilian Portuguese, Simplified Chinese, Japanese and Korean.
+- Spotted an awkward or wrong translation? Please report it in the discussion tab or open a
+  pull request on GitHub.
 - Works with the items and recipes of other mods.
 - MIT license. Original mod by Kardorio, Todo Planner by jorexe.
 

@@ -24,7 +24,7 @@ GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
 Windows with the Steam copy of Factorio (Factorio must be closed):
 
 ```sh
-python -I tools/windows.py test                                   # full engine suite, must end with ALL ENGINE TESTS PASSED
+python -I tools/windows.py test                                   # locale keys + full engine suite, must end with ALL ENGINE TESTS PASSED
 python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/
 python -I tools/windows.py install                                # back up and install the working tree into %APPDATA%/Factorio/mods
 python tools/publish.py release --dry-run                         # release checks + build, uploads nothing
@@ -71,7 +71,12 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - Bump `gui_revision` in `scripts/runtime.lua` when a change needs existing saves to rebuild their GUI or
   migrate state; the tests assert its value (`tests/engine_smoke.lua`, `tests/v1_upgrade_checks.lua`).
   Bump `todo_tree_layout` (task_tree) or `reminder_layout` (compact_panel) when row structure changes.
-- Every `todo.*` locale key exists in both `locale/en` and `locale/fr` (French is a maintained translation).
+- Every locale key exists in every `locale/<lang>/todo-planner.cfg` with the same key order as `locale/en`
+  (`tools/validate.py` and `tools/windows.py test` check it). English and French are maintained by hand; de, ru, uk, pl, cs, es-ES, pt-BR,
+  zh-CN, ja and ko are reviewed AI drafts: when adding or changing a key, update all of them. Translations stay
+  in the repo for now (a Crowdin migration via factorio-mods-localization is possible later). Write plurals like
+  the base game, with explicit lists (`2,3,4=`, `ends in 2,ends in 3,ends in 4=`), never `a-b` ranges; zh-CN, ja
+  and ko use no plural blocks.
 - Working-tree files use CRLF (`core.autocrlf`). `sed -i` rewrites files as LF; prefer the editor tools or
   scripts that write `\r\n`.
 - Match the surrounding Lua: short local functions, few comments, no globals.
