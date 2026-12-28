@@ -26,7 +26,7 @@ Windows with the Steam copy of Factorio (Factorio must be closed):
 
 ```sh
 python -I tools/windows.py test                                   # locale keys + full engine suite, must end with ALL ENGINE TESTS PASSED
-python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/
+python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/ (--size: narrow screens)
 python -I tools/windows.py install                                # back up and install the working tree into %APPDATA%/Factorio/mods
 python tools/publish.py release --dry-run                         # release checks + build, uploads nothing
 python tools/publish.py release | details | images <folder>       # mod portal (see "Workflow and releases")
@@ -97,6 +97,22 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
   `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
   date and the same version in `info.json`.
+
+## GUI changes
+
+UI/UX is part of every task that touches the GUI (a window, card, row, button, tooltip or message), not a final
+polish step. `docs/ui-guidelines.md` holds the rules; the project agent `ui-reviewer` (`.claude/agents/ui-reviewer.md`)
+reviews against them.
+
+1. New UI: sketch the layout and its states first and have `ui-reviewer` review the plan before building it.
+2. Build it with the base game's styles and the mod's existing patterns (cards, `common.sprite`,
+   `common.editor_column`).
+3. Add or update a capture scenario in `tests/captures/` and capture it wide (default) and narrow
+   (`--size 700x800 --out tmp/captures/narrow`, `--size 540x800 --out tmp/captures/narrower`; see the guidelines).
+   Look at the screenshots yourself.
+4. Before the PR, have `ui-reviewer` review the screenshots and the code. Apply what you agree with; the PR says
+   what was reviewed, what changed and what was left out, and why.
+5. The engine tests assert the states (empty, missing, not allowed, too much, wide and narrow).
 
 ## Workflow and releases
 

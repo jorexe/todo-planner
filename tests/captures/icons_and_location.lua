@@ -44,7 +44,8 @@ script.on_nth_tick(1, function(event)
   prepare(player, tick)
   for _, shot in ipairs(shots) do
     if tick == shot.tick then
-      game.take_screenshot{player = player, resolution = {1280, 900}, show_gui = true, path = shot.path,
+      local size = player.display_resolution
+      game.take_screenshot{player = player, resolution = {size.width, size.height}, show_gui = true, path = shot.path,
         force_render = true}
     end
   end
