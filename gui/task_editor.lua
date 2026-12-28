@@ -453,6 +453,7 @@ function M.production_changed(player, element)
   if action == "production_target" then
     local ok, err = production_fields.target_changed(pane, player, element)
     if not ok then M.error(player, err) end
+    factory_link.refresh(pane, player)
   elseif action == "production_recipe" then production_fields.recipe_changed(pane, player)
   elseif action == "recipe_factopedia" then
     local value = pane.tags.production
@@ -478,6 +479,7 @@ function M.set_target(player, kind, name)
   if pane then
     mark_dirty(pane)
     production_fields.set_target(pane, player, kind, name)
+    factory_link.refresh(pane, player)
   end
 end
 

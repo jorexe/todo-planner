@@ -65,21 +65,19 @@ local function add_selector(card, player, link)
 end
 
 local function add_summary(card)
-  local info = card.add{type = "flow", name = "todo_factory_info", direction = "vertical"}
-  local row = info.add{type = "flow", name = "todo_factory_summary", direction = "horizontal"}
-  row.style.vertical_align = "center"
-  row.add{type = "flow", name = "todo_factory_products", direction = "horizontal"}
-  row.add{type = "empty-widget"}.style.horizontally_stretchable = true
-  row.add{type = "label", name = "todo_factory_progress"}
-  info.add{type = "progressbar", name = "todo_factory_bar"}.style.width = content_width
+  local info = card.add{type = "flow", name = "todo_factory_info", direction = "horizontal"}
+  info.style.vertical_align = "center"
+  info.style.horizontal_spacing = 8
+  info.add{type = "flow", name = "todo_factory_products", direction = "horizontal"}
+  info.add{type = "label", name = "todo_factory_recipes"}
   local status = card.add{type = "label", name = "todo_factory_status"}
   status.style.single_line = false
   status.style.maximal_width = content_width
 end
 
--- keep: the card already exists and moves (resize), so a cleared link stays editable without Factory Planner.
-function M.create(pane, player, link, keep)
-  if not link and not keep and not factory_planner.available() then return end
+-- Only with Factory Planner: without it a saved link stays in the task, untouched, until Factory Planner is back.
+function M.create(pane, player, link)
+  if not factory_planner.available() then return end
   local card = add_card(pane, player)
   add_selector(card, player, link)
   add_summary(card)
@@ -98,7 +96,7 @@ function M.layout(pane, player)
   if not card or card.parent == common.editor_column(pane, player) then return end
   local link = M.selected(pane)
   card.destroy()
-  M.create(pane, player, link or nil, true)
+  M.create(pane, player, link or nil)
 end
 
 local function show_products(flow, sprites)
@@ -114,28 +112,33 @@ local function show_products(flow, sprites)
   end
 end
 
-local function show_summary(info, summary)
-  info.visible = summary ~= nil
-  if not summary then return end
-  show_products(info.todo_factory_summary.todo_factory_products, summary.products)
-  info.todo_factory_summary.todo_factory_progress.caption = {"todo.factory-progress", summary.done, summary.total}
-  info.todo_factory_bar.value = summary.total > 0 and summary.done / summary.total or 0
+-- The products only add information when they aren't just the task's own goal, already shown in its title.
+local function repeats_goal(pane, products)
+  local goal = pane.tags.production
+  return #products == 1 and goal and products[1] == goal.type .. "/" .. goal.name
 end
 
-local function status(player, link, summary)
+local function show_summary(pane, info, summary)
+  info.visible = summary ~= nil
+  if not summary then return end
+  info.todo_factory_products.visible = not repeats_goal(pane, summary.products)
+  show_products(info.todo_factory_products, summary.products)
+  info.todo_factory_recipes.caption = {"todo.factory-recipes", summary.recipes}
+end
+
+local function status(player, link, summary, exists)
   if not link then
     return #factory_planner.open_factories(player) == 0 and {"todo.factory-empty"} or nil, hint_color
   end
-  if not factory_planner.available() then return {"todo.factory-unavailable"}, warning_color end
-  if not summary then return {"todo.factory-missing"}, warning_color end
+  if not exists then return {"todo.factory-missing"}, warning_color end
+  if not summary then return {"todo.factory-unreadable"}, warning_color end
   if not factory_planner.owned(player, link) then return {"todo.factory-owner-only", owner_name(link)}, hint_color end
   return nil
 end
 
 -- Opening leaves the editor, so it needs a saved task (a new choice of factory is an unsaved change too).
-local function open_blocker(pane, link, readable)
-  if not factory_planner.available() then return {"todo.factory-unavailable"} end
-  if not readable then return {"todo.factory-missing"} end
+local function open_blocker(pane, link, exists)
+  if not exists then return {"todo.factory-missing"} end
   if link.player_index ~= pane.player_index then return {"todo.factory-owner-only", owner_name(link)} end
   if pane.tags.dirty then return {"todo.factory-save-to-open"} end
 end
@@ -148,7 +151,7 @@ function M.refresh_open(pane)
   local open = card.todo_factory_row.todo_open_factory
   open.visible = link ~= false
   if not link then return end
-  local blocker = open_blocker(pane, link, card.tags.readable)
+  local blocker = open_blocker(pane, link, card.tags.exists)
   open.enabled = blocker == nil
   open.tooltip = blocker or {"todo.factory-open-help", card.tags.name}
 end
@@ -158,12 +161,13 @@ function M.refresh(pane, player)
   if not card then return end
   local link = M.selected(pane)
   local summary = link and factory_planner.summary(link) or nil
-  show_summary(card.todo_factory_info, summary)
-  local message, color = status(player, link, summary)
+  local exists = summary ~= nil or (link and factory_planner.exists(link)) or false
+  show_summary(pane, card.todo_factory_info, summary)
+  local message, color = status(player, link, summary, exists)
   card.todo_factory_status.visible = message ~= nil
   card.todo_factory_status.caption = message or ""
   card.todo_factory_status.style.font_color = color or hint_color
-  card.tags = {readable = summary ~= nil, name = summary and summary.name or ""}
+  card.tags = {exists = exists, name = summary and summary.name or link and link.name or ""}
   M.refresh_open(pane)
 end
 

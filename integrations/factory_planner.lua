@@ -25,6 +25,14 @@ function M.factories(player)
   return result
 end
 
+-- A factory can exist and still fail to export (Factory Planner 2.1.24 fails on some archived factories).
+function M.exists(link)
+  for _, factory in ipairs(call("get_factories", link.player_index) or {}) do
+    if factory.id == link.id then return true end
+  end
+  return false
+end
+
 -- Archived factories are left out: the link is for plans the player is still building.
 function M.open_factories(player)
   local result = {}
@@ -38,16 +46,14 @@ function M.link(player, factory)
   return {id = factory.id, player_index = player.index, name = factory.name}
 end
 
-local function count_lines(floor, counts)
+-- Recipe lines, subfloors included (a subfloor's own lines start with the recipe it stands for).
+local function count_recipes(floor)
+  local count = 0
   for _, line in ipairs(floor.lines or {}) do
-    if line.class == "Floor" then
-      count_lines(line, counts)
-    elseif line.class == "Line" then
-      counts.total = counts.total + 1
-      if line.done then counts.done = counts.done + 1 end
-    end
+    if line.class == "Floor" then count = count + count_recipes(line)
+    elseif line.class == "Line" then count = count + 1 end
   end
-  return counts
+  return count
 end
 
 local function product_sprites(factory)
@@ -64,8 +70,8 @@ end
 function M.summary(link)
   local factory = call("export_factory", link.player_index, link.id)
   if type(factory) ~= "table" then return nil end
-  local counts = count_lines(factory.top_floor or {}, {done = 0, total = 0})
-  return {name = factory.name or link.name, products = product_sprites(factory), done = counts.done, total = counts.total}
+  return {name = factory.name or link.name, products = product_sprites(factory),
+    recipes = count_recipes(factory.top_floor or {})}
 end
 
 function M.owned(player, link)

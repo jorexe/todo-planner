@@ -59,7 +59,7 @@ return function(player)
   local listed = factory_planner.open_factories(player)
   assert(#listed == 1 and listed[1].id == 11, "Archived factories must not be offered")
   local summary = assert(factory_planner.summary({id = 11, player_index = 1, name = "Gears"}))
-  assert(summary.done == 2 and summary.total == 3, "Lines are counted through subfloors")
+  assert(summary.recipes == 3, "Recipes are counted through subfloors")
   assert(#summary.products == 1 and summary.products[1] == "item/iron-gear-wheel")
 
   -- Without a link the card only offers the factories, beside the form on a wide screen.
@@ -68,13 +68,13 @@ return function(player)
   assert(#dropdown().items == 2 and not card().todo_factory_info.visible)
   assert(not open_button().visible and not card().todo_factory_status.visible)
 
-  -- Choosing a factory shows its products and progress; it opens once the task is saved.
+  -- Choosing a factory shows its products and recipe count; it opens once the task is saved.
   choose("Gears")
-  local summary_row = card().todo_factory_info.todo_factory_summary
-  assert(card().todo_factory_info.visible and summary_row.todo_factory_products.children[1].sprite == "item/iron-gear-wheel")
-  local progress = summary_row.todo_factory_progress.caption
-  assert(progress[1] == "todo.factory-progress" and progress[2] == "2" and progress[3] == "3")
-  assert(math.abs(card().todo_factory_info.todo_factory_bar.value - 2 / 3) < 0.01)
+  local info = card().todo_factory_info
+  assert(info.visible and info.todo_factory_products.visible)
+  assert(info.todo_factory_products.children[1].sprite == "item/iron-gear-wheel")
+  local recipes = info.todo_factory_recipes.caption
+  assert(recipes[1] == "todo.factory-recipes" and recipes[2] == "3")
   -- A narrow screen moves the card into the form, after the production card, and keeps the choice.
   editor_gui.resize{index = player.index, gui = player.gui, force = player.force,
     display_resolution = {width = 800, height = 600}, display_scale = 1}
@@ -119,6 +119,14 @@ return function(player)
   assert(editor() and pane().todo_error.caption[1] == "todo.error-factory_open")
   set("refuse", nil)
 
+  -- A factory Factory Planner fails to export is not reported as deleted, and still opens.
+  set("broken", true)
+  runtime.closed{player_index = player.index, element = editor()}
+  click(row(plain.id).todo_edit)
+  assert(card().todo_factory_status.caption[1] == "todo.factory-unreadable" and not card().todo_factory_info.visible)
+  assert(open_button().enabled and open_button().tooltip[1] == "todo.factory-open-help")
+  set("broken", nil)
+
   -- A deleted factory is reported and can be unlinked.
   set("deleted", true)
   runtime.closed{player_index = player.index, element = editor()}
@@ -134,10 +142,17 @@ return function(player)
   set("many", true)
   assert(tasks.update(plain.id, {factory = {id = 11, player_index = 1, name = "Gears"}}))
   click(row(plain.id).todo_edit)
-  local products = card().todo_factory_info.todo_factory_summary.todo_factory_products.children
+  local products = card().todo_factory_info.todo_factory_products.children
   assert(#products == 6 and products[5].type == "sprite-button" and products[6].caption == "+2")
   runtime.closed{player_index = player.index, element = editor()}
   set("many", nil)
+
+  -- A factory that only makes the task's own goal doesn't repeat its icon.
+  assert(tasks.update(plain.id, {production = {type = "item", name = "iron-gear-wheel", recipe = "iron-gear-wheel"}}))
+  click(row(plain.id).todo_edit)
+  assert(card().todo_factory_info.visible and not card().todo_factory_info.todo_factory_products.visible)
+  runtime.closed{player_index = player.index, element = editor()}
+  assert(tasks.update(plain.id, {production = false}))
 
   -- An archived factory stays linked and says so.
   assert(tasks.update(plain.id, {factory = {id = 12, player_index = 1, name = "Old smelting"}}))
@@ -175,14 +190,14 @@ return function(player)
   local _, err = tasks.update(plain.id, {factory = {id = "11", player_index = 1, name = "Gears"}})
   assert(err == "invalid_factory")
 
-  -- Without Factory Planner, links stay but nothing calls it.
+  -- Without Factory Planner nothing of it shows, and saving keeps the link for when it's back.
   remote.call(fixture, "uninstall")
   runtime.refresh()
   assert(not row(plain.id).todo_show_factory.visible and not pinned().todo_show_factory.visible)
   click(row(plain.id).todo_edit)
-  assert(card().todo_factory_status.caption[1] == "todo.factory-unavailable")
-  assert(open_button().visible and not open_button().enabled)
-  runtime.closed{player_index = player.index, element = editor()}
+  assert(not card())
+  click(find(pane(), "todo_save"))
+  assert(tasks.get(plain.id).factory.id == 11)
   runtime.closed{player_index = player.index, element = window()}
   assert(tasks.delete(plain.id))
   log("TODO_FACTORY_PLANNER_OK")

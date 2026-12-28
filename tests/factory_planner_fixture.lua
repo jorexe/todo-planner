@@ -31,6 +31,7 @@ end
 -- Any player may read a factory, as with Factory Planner; only its owner opens it.
 local function export_factory(_, id)
   if id ~= 11 or state.deleted then return nil end
+  if state.broken then error("export failed") end  -- as Factory Planner 2.1.24 does for some archived factories
   return {id = 11, name = "Gears", items = items(),
     top_floor = {class = "Floor", lines = {{class = "Line", done = true},
       {class = "Floor", lines = {{class = "Line", done = false}, {class = "Line", done = true}}}}}}
@@ -40,8 +41,9 @@ local interface = {
   get_factories = function(player_index)
     if player_index ~= 1 then return nil end
     if state.empty then return {} end
-    return {{id = 11, name = "Gears", district = "Nauvis", archived = false},
-      {id = 12, name = "Old smelting", district = "Nauvis", archived = true}}
+    local archived = {id = 12, name = "Old smelting", district = "Nauvis", archived = true}
+    if state.deleted then return {archived} end
+    return {{id = 11, name = "Gears", district = "Nauvis", archived = false}, archived}
   end,
   export_factory = export_factory,
   -- Events don't reach the mod that is running, so a window another mod opens in reaction to ours closing would
