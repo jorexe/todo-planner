@@ -27,9 +27,10 @@ FACTORIO = Path(os.environ.get("FACTORIO_DIR", r"C:\Program Files (x86)\Steam\st
 BINARY = FACTORIO / "bin" / "x64" / "factorio.exe"
 APPDATA = Path(os.environ.get("APPDATA", ""))
 STEAM_APP_ID = "427520"
-ENGINE_TESTS = ("engine_smoke", "model_checks", "production_checks", "production_gui_checks", "factopedia_checks")
+ENGINE_TESTS = ("engine_smoke", "model_checks", "production_checks", "production_gui_checks", "factopedia_checks",
+                "factory_planner_checks")
 RUNTIME_MARKERS = ("TODO_RELOAD_OK", "TODO_MODEL_OK", "TODO_PRODUCTION_OK", "TODO_PRODUCTION_GUI_OK",
-                   "TODO_FACTOPEDIA_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")
+                   "TODO_FACTOPEDIA_OK", "TODO_FACTORY_PLANNER_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")
 CAPTURE_TIMEOUT = 90
 
 

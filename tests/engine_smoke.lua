@@ -10,6 +10,7 @@ local common = require("gui.common")
 local production_checks = require("production_checks")
 local production_gui_checks = require("production_gui_checks")
 local factopedia_checks = require("factopedia_checks")
+local factory_planner_checks = require("factory_planner_checks")
 local mod_gui = require("mod-gui")
 local panel_renderer = require("gui.compact_panel")
 local loaded = false
@@ -217,8 +218,8 @@ local function run_checks()
     for _, element in ipairs(row.children) do
       assert(element.type ~= "checkbox")
       if element.type == "sprite-button" then
-        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "edit"
-          or element.tags.todo_action == "pin")
+        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "show_factory"
+          or element.tags.todo_action == "edit" or element.tags.todo_action == "pin")
       elseif element.name == "todo_title" then
         assert(element.tags.todo_action == "edit" and not element.ignored_by_interaction)
       else assert(not element.tags.todo_action) end
@@ -835,6 +836,7 @@ script.on_nth_tick(1, function()
   editor.close(player)
   production_gui_checks(player)
   factopedia_checks(player)
+  factory_planner_checks(player)
   store.player(1).pinned = {}
   local old_panel = player.gui.screen.todo_manager_panel
   old_panel.todo_panel_tree.clear()

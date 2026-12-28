@@ -6,6 +6,7 @@ local editor = require("gui.task_editor")
 local common = require("gui.common")
 local locations = require("scripts.location_manager")
 local factopedia = require("integrations.factopedia")
+local factory_planner = require("integrations.factory_planner")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
 local exchange_window = require("gui.exchange_window")
@@ -264,6 +265,20 @@ local function leave_editor(player, id, parent_id)
   open_editor(player, id, parent_id, back)
 end
 
+-- Factory Planner's window takes over the screen, so ours close once it opens.
+local function open_factory(player, task, from_editor)
+  if from_editor and not editor.can_leave(player) then return end
+  local link = task and task.factory
+  if not link then return end
+  if not factory_planner.open(player, link) then
+    if from_editor then editor.error(player, "factory_open") else player.print({"todo.error-factory_open"}) end
+    return
+  end
+  editor.close(player)
+  window.close(player)
+  settings.close(player)
+end
+
 local function close_toast(player)
   store.player(player.index).toast = nil
   toast.close(player)
@@ -344,6 +359,8 @@ function M.clicked(event)
   elseif action == "location_clear" then editor.location(player, true)
   elseif action == "location_go" then editor.navigate(player)
   elseif action == "show_factoriopedia" then factopedia.open(player, tasks.get(id))
+  elseif action == "show_factory" then open_factory(player, tasks.get(id), false)
+  elseif action == "open_factory" then open_factory(player, tasks.get(editor.current(player) or 0), true)
   elseif action == "show_location" then
     local task = tasks.get(id)
     if task then

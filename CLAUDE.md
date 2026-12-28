@@ -16,7 +16,8 @@ GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
 
 ## Stack
 
-- Lua 5.2 control-stage mod, Factorio 2.1 API (`storage`, `helpers`, `prototypes`), `mod-gui`. No mod dependencies.
+- Lua 5.2 control-stage mod, Factorio 2.1 API (`storage`, `helpers`, `prototypes`), `mod-gui`. Only optional
+  dependency: `? factoryplanner >= 2.1.24`.
 - Python 3 tooling in `tools/`, no third-party packages.
 
 ## Commands
@@ -57,12 +58,19 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
 - `data.lua` also defines the `todo-planner-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
   cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
-  `todo-planner-*` names. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
+  `todo-planner-*` names and Factory Planner's `fp_*` sprites. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
   pinned tasks panel, which sizes rows by depth.
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
   `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
   stack of editor pages to return to on save/close (`runtime.leave_page`).
 - `integrations/factopedia.lua`: Ctrl+Shift+click task creation from hovered prototypes.
+- `integrations/factory_planner.lua`: optional link to Factory Planner through its `fp-interface` remote
+  interface (`get_factories`, `export_factory`, `open_factory`, from FP 2.1.24). `task.factory` is
+  `{id, player_index, name}` (name cached for when FP is missing). FP raises no change events (its maintainer
+  asked mods to poll), so factories are read when shown: the editor section (`gui/factory_link.lua`) exports
+  on open and on selection; list and panel rows only use the cached name. Only open (non-archived) factories
+  are offered, and only the linking player gets the open button (FP refuses other players' factories).
+  Tests use a stand-in interface (`tests/factory_planner_checks.lua`); check the real mod in game.
 
 ## Conventions
 

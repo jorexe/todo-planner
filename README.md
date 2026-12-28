@@ -60,6 +60,16 @@ The editor previews the saved area: **Use my position**, **Remove location** and
 **View on map**. Location changes are applied when saving. Navigating never teleports
 your character and keeps the draft. A deleted surface never deletes the task.
 
+## Factory Planner
+
+With [Factory Planner](https://mods.factorio.com/mod/factoryplanner) 2.1.24 or newer, the editor has a
+**Factory Planner** list to link the task to one of your factories (archived ones are not listed). It shows
+the factory's products and how many of its lines are marked done, read from Factory Planner whenever the
+editor opens. **Open in Factory Planner**, or the Factory Planner button on the task's row and pinned card,
+opens it there. Factories belong to one player: others see the link and its progress, but only the player
+who linked it can open it. A deleted factory is reported in the editor and can be unlinked. Links are not
+exported, since factory IDs only mean something in their own save.
+
 ## Data and rules
 
 All tasks are shared between the players of a game, including across forces. The

@@ -70,7 +70,7 @@ function M.sprite(parent, action, sprite, id, tooltip)
     sprite = light[sprite] or sprite
   end
   local button = parent.add{type = "sprite-button", name = "todo_" .. action,
-    sprite = (sprite:find("/") or sprite:find("^todo%-planner%-")) and sprite or "utility/" .. sprite,
+    sprite = (sprite:find("/") or sprite:find("^todo%-planner%-") or sprite:find("^fp_")) and sprite or "utility/" .. sprite,
     style = parent.tags.todo_header and "frame_action_button" or "tool_button", tooltip = tooltip,
     tags = M.tags(action, id)}
   button.style.size = {M.button_size, M.button_size}

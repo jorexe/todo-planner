@@ -42,6 +42,12 @@ Save a location with any task, preview it in the editor and open it on the map.
 
 ![Task editor with a saved location](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/location.png)
 
+## Link your Factory Planner factories
+
+With [Factory Planner](https://mods.factorio.com/mod/factoryplanner) 2.1.24 or newer, link a task to one of your
+factories. The editor shows its products and how many lines are done, and the task list and the pinned tasks
+panel get a button that opens the factory in Factory Planner. Archived factories are not offered.
+
 ## Your plan lives in your save
 
 Tasks are stored in the save and shared by everyone in multiplayer; pins and panel settings
@@ -52,7 +58,7 @@ Parent tasks can update themselves when their subtasks start or finish.
 
 ## Details
 
-- Requires Factorio 2.1. Space Age is optional.
+- Requires Factorio 2.1. Space Age and Factory Planner are optional.
 - Available in English, French, German, Russian, Ukrainian, Polish, Czech, Spanish, Brazilian Portuguese, Simplified Chinese, Japanese and Korean.
 - Spotted an awkward or wrong translation? Please report it in the discussion tab or open a
   pull request on GitHub.

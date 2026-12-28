@@ -5,6 +5,6 @@
   "author": "jorexe",
   "homepage": "https://github.com/jorexe/todo-planner",
   "factorio_version": "2.1",
-  "dependencies": ["base >= 2.1.0", "! todo-manager"],
+  "dependencies": ["base >= 2.1.0", "! todo-manager", "? factoryplanner >= 2.1.24"],
   "description": "Plan your factory with tasks, subtasks, saved locations and step-by-step recipe breakdowns. Based on Todo Manager by Kardorio."
 }

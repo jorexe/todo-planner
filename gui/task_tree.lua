@@ -4,6 +4,7 @@ local common = require("gui.common")
 local locations = require("scripts.location_manager")
 local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
+local factory_planner = require("integrations.factory_planner")
 local M = {}
 local reorder_sprite = "todo-planner-reorder"
 local size = common.button_size
@@ -105,7 +106,7 @@ function M.render(parent, player, compact)
   end
   local children = parent.children
   local rows = {}
-  local rebuild = parent.tags.todo_tree_layout ~= 11
+  local rebuild = parent.tags.todo_tree_layout ~= 12
     or (#groups > 0 and #children ~= #groups)
     or (#groups == 0 and (#children ~= 1 or children[1].name ~= "todo_empty"))
   if not rebuild then
@@ -124,7 +125,7 @@ function M.render(parent, player, compact)
   end
   if rebuild then
     parent.clear()
-    parent.tags = {todo_tree_layout = 11}
+    parent.tags = {todo_tree_layout = 12}
     rows = {}
     for _, current in ipairs(groups) do
       local block = parent.add{type = "frame", name = "branch_" .. current.id,
@@ -153,7 +154,9 @@ function M.render(parent, player, compact)
     end
     parent.todo_empty.caption = empty_caption(player, prefs, compact)
   end
-  local progress_width, priority_width, locations_visible = 0, 0, false
+  local progress_width, priority_width, locations_visible, factories_visible = 0, 0, false, false
+  local planner = factory_planner.available()
+  local function linked(task) return planner and factory_planner.owned(player, task.factory) end
   for _, entry in ipairs(entries) do
     local count = counts[entry.task.id]
     if count then
@@ -161,11 +164,13 @@ function M.render(parent, player, compact)
     end
     priority_width = math.max(priority_width, (entry.task.priority or 0) * 7)
     locations_visible = locations_visible or (entry.task.position ~= nil and entry.task.surface_index ~= nil)
+    factories_visible = factories_visible or linked(entry.task)
   end
   local fixed_width = (compact and 90 or row_buttons * size + (row_buttons - 1) * spacing)
     + (progress_width > 0 and progress_width + 4 or 0)
     + (priority_width > 0 and priority_width + 4 or 0)
     + (locations_visible and size + spacing or 0)
+    + (factories_visible and size + spacing or 0)
   local title_width = math.max(64, parent.style.minimal_width - fixed_width - 24)
   for _, current in ipairs(groups) do current.frame.style.width = parent.style.minimal_width - 12 end
   for _, entry in ipairs(entries) do
@@ -189,6 +194,9 @@ function M.render(parent, player, compact)
       common.sprite(row, "show_location", "map", task.id)
       local location_space = row.add{type = "empty-widget", name = "todo_location_space"}
       location_space.style.width = size
+      common.sprite(row, "show_factory", factory_planner.sprite(), task.id)
+      local factory_space = row.add{type = "empty-widget", name = "todo_factory_space"}
+      factory_space.style.width = size
       common.sprite(row, "pin", "track_button", task.id)
       if not compact then
         common.sprite(row, "new_child", "add", task.id, {"todo.new-child"})
@@ -223,6 +231,9 @@ function M.render(parent, player, compact)
     row.todo_location_space.visible = locations_visible and not row.todo_show_location.visible
     row.todo_show_location.tooltip = locations.describe(task)
     row.todo_show_location.enabled = task.surface_index ~= nil and game.surfaces[task.surface_index] ~= nil
+    row.todo_show_factory.visible = linked(task)
+    row.todo_factory_space.visible = factories_visible and not row.todo_show_factory.visible
+    row.todo_show_factory.tooltip = task.factory and {"todo.factory-open-help", task.factory.name} or ""
     row.todo_pin.enabled = not tasks.finished(task)
     row.todo_pin.visible = not prefs.archive_view
     row.todo_pin.tooltip = {tasks.finished(task) and "todo.pin-finished" or prefs.pinned[task.id] and "todo.unpin" or "todo.pin"}

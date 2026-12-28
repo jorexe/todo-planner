@@ -4,6 +4,7 @@ local locations = require("scripts.location_manager")
 local common = require("gui.common")
 local production_fields = require("gui.production_fields")
 local location_preview = require("gui.location_preview")
+local factory_link = require("gui.factory_link")
 local production = require("scripts.production_manager")
 local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
@@ -190,6 +191,7 @@ function M.open(player, id, parent_id, back)
   options.add{type = "drop-down", name = "todo_priority", items = priorities,
     selected_index = (task and task.priority or 0) + 1}.style.width = 144
   if not (task and task.parent_id) and not parent_id then planet_field(pane, player, task) end
+  factory_link.create(pane, player, task and task.factory)
   local warning = pane.add{type = "label", name = "todo_finish_warning", caption = ""}
   warning.style.font_color = {r = 1, g = 0.75, b = 0.25}
   warning.style.single_line = false
@@ -419,6 +421,7 @@ function M.save(player)
     position = tags.position, surface_index = tags.surface_index, production = target
   }
   if pane.todo_planet then changes.surface_scope = pane.todo_planet.tags.values[pane.todo_planet.selected_index] end
+  if pane.todo_factory then changes.factory = factory_link.selected(pane) end
   local task, err
   if tags.task_id == 0 then
     task, err = tasks.create(changes.title, player, game.tick, parent_id or nil, false, changes)
@@ -451,6 +454,7 @@ function M.production_changed(player, element)
   elseif action == "filter_recipes" then production_fields.filter_recipes(pane, player)
   elseif action == "queue_ingredient" then production_fields.queue_ingredient(pane, player, element.tags.ingredient_index)
   elseif action == "production_title" then production_fields.title_changed(pane)
+  elseif action == "factory_link" then factory_link.refresh(pane, player)
   end
 end
 
