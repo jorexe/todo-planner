@@ -70,7 +70,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   asked mods to poll), so factories are read when shown: the editor section (`gui/factory_link.lua`) exports
   on open and on selection; list and panel rows only use the cached name. Only open (non-archived) factories
   are offered, and only the linking player gets the open button (FP refuses other players' factories).
-  Tests use a stand-in interface (`tests/factory_planner_checks.lua`); check the real mod in game.
+  `runtime.open_factory` calls it inside `common.hand_over`, so our closed handler doesn't reopen a page over
+  Factory Planner's window. Tests use a stand-in run by the fixture mod (`tests/factory_planner_fixture.lua`,
+  checks in `tests/factory_planner_checks.lua`); check the real mod in game.
 
 ## Conventions
 
@@ -131,6 +133,8 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - An empty tooltip reads back as `nil`; numeric parameters of localised strings read back as strings.
 - Frame styles have no `vertical_spacing` (flows do).
 - The mod's `on_load` replaces the `on_tick` handler; scenarios use `script.on_nth_tick`.
+- An event raised while a mod's code runs (e.g. `on_gui_closed` when a remote call sets `player.opened`) reaches
+  the other mods but not the one running. Test another mod's reactions with a stand-in in a separate mod.
 - Launching the Steam binary with a GUI needs `SteamAppId=427520` in the environment, otherwise Steam
   restarts the game without the command-line arguments.
 

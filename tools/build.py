@@ -64,6 +64,7 @@ def test(binary):
             "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]
         }))
         shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
+        shutil.copy2(ROOT / "tests/factory_planner_fixture.lua", fixture / "control.lua")
         with (target / "control.lua").open("a") as control:
             control.write('\nrequire("engine_smoke")\n')
         data = binary.parents[2] / "data"

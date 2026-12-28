@@ -79,6 +79,7 @@ def add_fixture_mod(mods):
         "name": "todo-production-fixtures", "version": "1.0.0", "title": "Todo production test fixtures",
         "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]}))
     shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
+    shutil.copy2(ROOT / "tests/factory_planner_fixture.lua", fixture / "control.lua")
 
 
 def upgrade_steps(work, original_control):

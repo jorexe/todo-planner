@@ -270,7 +270,7 @@ local function open_factory(player, task, from_editor)
   if from_editor and not editor.can_leave(player) then return end
   local link = task and task.factory
   if not link then return end
-  if not factory_planner.open(player, link) then
+  if not common.hand_over(player, function() return factory_planner.open(player, link) end) then
     if from_editor then editor.error(player, "factory_open") else player.print({"todo.error-factory_open"}) end
     return
   end

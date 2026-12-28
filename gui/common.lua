@@ -15,6 +15,16 @@ function M.is_preserving(index)
   return preserving[index] == true
 end
 
+-- Runs action while runtime.closed ignores our windows losing player.opened.
+local function while_preserving(player, action)
+  local previous = preserving[player.index]
+  preserving[player.index] = true
+  local ok, result, err = pcall(action)
+  preserving[player.index] = previous
+  if not ok then error(result) end
+  return result, err
+end
+
 function M.preserve_window(player, action)
   local frame
   for _, name in ipairs({"todo_manager_window", "todo_manager_editor", "todo_manager_production"}) do
@@ -22,16 +32,17 @@ function M.preserve_window(player, action)
     if candidate and player.opened == candidate then frame = candidate break end
   end
   if not frame then return action() end
-  local previous = preserving[player.index]
-  preserving[player.index] = true
-  local ok, result, err = pcall(function()
+  return while_preserving(player, function()
     local value, reason = action()
     if frame.valid then player.opened = frame end
     return value, reason
   end)
-  preserving[player.index] = previous
-  if not ok then error(result) end
-  return result, err
+end
+
+-- Another mod's window takes player.opened: reacting to ours closing (going back a page) would reopen one over it.
+-- The caller closes our windows afterwards.
+function M.hand_over(player, action)
+  return while_preserving(player, action)
 end
 
 function M.target_sprite(task)

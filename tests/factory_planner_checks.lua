@@ -13,34 +13,12 @@ local function find(root, name)
   end
 end
 
--- A stand-in for Factory Planner's "fp-interface" (2.1.24), with one open and one archived factory.
-local function fake_interface(state)
-  remote.add_interface("fp-interface", {
-    get_factories = function(player_index)
-      if player_index ~= 1 then return nil end
-      return {{id = 11, name = "Gears", district = "Nauvis", archived = false},
-        {id = 12, name = "Old smelting", district = "Nauvis", archived = true}}
-    end,
-    export_factory = function(player_index, id)
-      if player_index ~= 1 or id ~= 11 or state.deleted then return nil end
-      return {id = 11, name = "Gears", items = {
-          {class = "FactoryItem", category = "product", proto = {name = "iron-gear-wheel", category = "item"}},
-          {class = "FactoryItem", category = "ingredient", proto = {name = "iron-plate", category = "item"}}},
-        top_floor = {class = "Floor", lines = {{class = "Line", done = true},
-          {class = "Floor", lines = {{class = "Line", done = false}, {class = "Line", done = true}}}}}}
-    end,
-    open_factory = function(player_index, id)
-      state.opened[#state.opened + 1] = id
-      if state.refuse then return false end
-      local player = game.get_player(player_index)
-      player.opened = player.gui.screen.add{type = "frame", name = "todo_fake_factory_planner"}
-      return true
-    end
-  })
-end
+local fixture = "todo-factory-planner-fixture"  -- tests/factory_planner_fixture.lua, in the fixture mod
+
+local function set(key, value) remote.call(fixture, "set", key, value) end
+local function opened() return remote.call(fixture, "opened") end
 
 return function(player)
-  local state = {opened = {}}
   local function click(element) runtime.clicked{player_index = player.index, element = element} end
   local function changed(element) runtime.production_changed{player_index = player.index, element = element} end
   local function window() return player.gui.screen.todo_manager_window end
@@ -57,9 +35,10 @@ return function(player)
     end
     error("Factory missing in selector: " .. caption)
   end
-  local function close_fake()
-    local fake = player.gui.screen.todo_fake_factory_planner
-    if fake then fake.destroy() end
+  local function close_fake() remote.call(fixture, "hide", player.index) end
+  -- Factory Planner shows its window, and nothing of ours reopens over it while it does.
+  local function shown()
+    return remote.call(fixture, "shown", player.index) and #remote.call(fixture, "appeared") == 0
   end
 
   assert(not factory_planner.available())
@@ -70,7 +49,7 @@ return function(player)
   assert(not pane().todo_factory, "The section needs Factory Planner or an existing link")
   runtime.closed{player_index = player.index, element = editor()}
 
-  fake_interface(state)
+  remote.call(fixture, "install")
   assert(factory_planner.available())
   local listed = factory_planner.open_factories(player)
   assert(#listed == 1 and listed[1].id == 11, "Archived factories must not be offered")
@@ -88,7 +67,7 @@ return function(player)
   assert(progress[1] == "todo.factory-progress" and progress[2] == "2" and progress[3] == "3")
   assert(info.todo_open_factory.visible)
   click(find(pane(), "todo_open_factory"))
-  assert(pane().todo_error.caption[1] == "todo.error-unsaved_changes" and #state.opened == 0)
+  assert(pane().todo_error.caption[1] == "todo.error-unsaved_changes" and #opened() == 0)
   click(find(pane(), "todo_save"))
   local link = tasks.get(plain.id).factory
   assert(link.id == 11 and link.player_index == 1 and link.name == "Gears")
@@ -97,28 +76,28 @@ return function(player)
   local button = row(plain.id).todo_show_factory
   assert(button.visible and button.tooltip[1] == "todo.factory-open-help")
   click(button)
-  assert(state.opened[1] == 11 and not window() and not editor())
-  assert(player.opened == player.gui.screen.todo_fake_factory_planner)
+  assert(opened()[1] == 11 and not window() and not editor())
+  assert(shown(), "Factory Planner's window must stay shown")
   close_fake()
 
   runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
   assert(pane().todo_factory.selected_index == 2)
   click(find(pane(), "todo_open_factory"))
-  assert(state.opened[2] == 11 and not editor() and not window())
-  assert(player.opened == player.gui.screen.todo_fake_factory_planner)
+  assert(opened()[2] == 11 and not editor() and not window())
+  assert(shown(), "Factory Planner's window must stay shown")
   close_fake()
 
   -- A refusal (open dialogs in Factory Planner) keeps our windows.
-  state.refuse = true
+  set("refuse", true)
   runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
   click(find(pane(), "todo_open_factory"))
   assert(editor() and pane().todo_error.caption[1] == "todo.error-factory_open")
-  state.refuse = nil
+  set("refuse", nil)
 
   -- A deleted factory is reported and can be unlinked.
-  state.deleted = true
+  set("deleted", true)
   runtime.closed{player_index = player.index, element = editor()}
   click(row(plain.id).todo_edit)
   assert(pane().todo_factory_info.todo_factory_status.caption[1] == "todo.factory-missing")
@@ -126,7 +105,7 @@ return function(player)
   choose("todo.factory-none")
   click(find(pane(), "todo_save"))
   assert(tasks.get(plain.id).factory == nil)
-  state.deleted = nil
+  set("deleted", nil)
 
   -- Another player's link is kept, readable, and only its owner can open it.
   assert(tasks.update(plain.id, {factory = {id = 11, player_index = 2, name = "Gears"}}))
@@ -148,7 +127,7 @@ return function(player)
   assert(err == "invalid_factory")
 
   -- Without Factory Planner, links stay but nothing calls it.
-  remote.remove_interface("fp-interface")
+  remote.call(fixture, "uninstall")
   runtime.refresh()
   assert(not row(plain.id).todo_show_factory.visible and not pinned().todo_show_factory.visible)
   click(row(plain.id).todo_edit)
