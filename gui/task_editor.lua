@@ -43,8 +43,9 @@ function M.resize(player)
   pane.style.top_padding = 12
   pane.style.maximal_height = math.max(180, math.min(570, player.display_resolution.height / player.display_scale - 150))
   refresh_preview(player)
-  factory_link.layout(pane, player)
   production_fields.layout(pane, player)
+  factory_link.layout(pane, player)  -- placed after the production card
+  production_fields.layout(pane, player)  -- the ingredient list leaves room for the card in the side column
 end
 
 local function field(parent, caption, spec)
@@ -260,6 +261,7 @@ local function mark_dirty(pane)
   local tags = pane.tags
   tags.dirty = true
   pane.tags = tags
+  factory_link.refresh_open(pane)
 end
 
 -- Pages to return to when this one is saved or closed: the editor pages the player came from.

@@ -5,7 +5,7 @@ local common = require("gui.common")
 local store = require("scripts.storage")
 local M = {}
 
-local factory_card_height = 130
+local factory_card_height = 160  -- its tallest state: a two-line warning
 
 function M.element(pane)
   local side = pane.parent.todo_side

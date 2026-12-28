@@ -1,5 +1,4 @@
 local common = require("gui.common")
-local tasks = require("scripts.task_manager")
 local factory_planner = require("integrations.factory_planner")
 local M = {}
 local card_width = 300
@@ -44,12 +43,12 @@ function M.card(pane)
   return side and side.todo_factory_card or pane.todo_factory_card
 end
 
--- On a narrow screen the card sits in the form, above the warnings and the save buttons.
+-- On a narrow screen the card sits in the form, right after the production card it belongs with.
 local function add_card(pane, player)
   local column = common.editor_column(pane, player)
-  local anchor = column == pane and pane.todo_finish_warning
+  local production = column == pane and pane.todo_production
   local card = column.add{type = "frame", name = "todo_factory_card", direction = "vertical",
-    style = "inside_shallow_frame", index = anchor and anchor.get_index_in_parent() or nil}
+    style = "inside_shallow_frame", index = production and production.get_index_in_parent() + 1 or nil}
   card.style.width = card_width
   card.style.padding = 12
   return card
@@ -123,13 +122,6 @@ local function show_summary(info, summary)
   info.todo_factory_bar.value = summary.total > 0 and summary.done / summary.total or 0
 end
 
--- Factory Planner shows the saved link: opening leaves the editor, which needs no unsaved changes.
-local function saved(pane, link)
-  local task = tasks.get(pane.tags.task_id)
-  local current = task and task.factory
-  return current ~= nil and current.id == link.id and current.player_index == link.player_index
-end
-
 local function status(player, link, summary)
   if not link then
     return #factory_planner.open_factories(player) == 0 and {"todo.factory-empty"} or nil, hint_color
@@ -140,11 +132,25 @@ local function status(player, link, summary)
   return nil
 end
 
-local function open_tooltip(pane, link, summary)
+-- Opening leaves the editor, so it needs a saved task (a new choice of factory is an unsaved change too).
+local function open_blocker(pane, link, readable)
   if not factory_planner.available() then return {"todo.factory-unavailable"} end
-  if not summary then return {"todo.factory-missing"} end
-  if not saved(pane, link) then return {"todo.factory-save-to-open"} end
-  return {"todo.factory-open-help", summary.name}
+  if not readable then return {"todo.factory-missing"} end
+  if link.player_index ~= pane.player_index then return {"todo.factory-owner-only", owner_name(link)} end
+  if pane.tags.dirty then return {"todo.factory-save-to-open"} end
+end
+
+-- Runs on every edit (the editor marks itself dirty), so it reads no factory: refresh keeps what it needs in tags.
+function M.refresh_open(pane)
+  local card = M.card(pane)
+  if not card then return end
+  local link = M.selected(pane)
+  local open = card.todo_factory_row.todo_open_factory
+  open.visible = link ~= false
+  if not link then return end
+  local blocker = open_blocker(pane, link, card.tags.readable)
+  open.enabled = blocker == nil
+  open.tooltip = blocker or {"todo.factory-open-help", card.tags.name}
 end
 
 function M.refresh(pane, player)
@@ -157,11 +163,8 @@ function M.refresh(pane, player)
   card.todo_factory_status.visible = message ~= nil
   card.todo_factory_status.caption = message or ""
   card.todo_factory_status.style.font_color = color or hint_color
-  local open = card.todo_factory_row.todo_open_factory
-  open.visible = link and factory_planner.owned(player, link) or false
-  if not open.visible then return end
-  open.enabled = summary ~= nil and saved(pane, link)
-  open.tooltip = open_tooltip(pane, link, summary)
+  card.tags = {readable = summary ~= nil, name = summary and summary.name or ""}
+  M.refresh_open(pane)
 end
 
 return M

@@ -14,12 +14,24 @@ local function toggle(player)
   player.opened = frame.visible and frame or nil
 end
 
+local function item(category, name)
+  return {class = "FactoryItem", category = category, proto = {name = name, category = "item"}}
+end
+
+local many_products = {"iron-gear-wheel", "copper-cable", "electronic-circuit", "steel-plate", "stone-brick",
+  "iron-chest", "pipe"}
+
+local function items()
+  if not state.many then return {item("product", "iron-gear-wheel"), item("ingredient", "iron-plate")} end
+  local result = {}
+  for index, name in ipairs(many_products) do result[index] = item("product", name) end
+  return result
+end
+
 -- Any player may read a factory, as with Factory Planner; only its owner opens it.
 local function export_factory(_, id)
   if id ~= 11 or state.deleted then return nil end
-  return {id = 11, name = "Gears", items = {
-      {class = "FactoryItem", category = "product", proto = {name = "iron-gear-wheel", category = "item"}},
-      {class = "FactoryItem", category = "ingredient", proto = {name = "iron-plate", category = "item"}}},
+  return {id = 11, name = "Gears", items = items(),
     top_floor = {class = "Floor", lines = {{class = "Line", done = true},
       {class = "Floor", lines = {{class = "Line", done = false}, {class = "Line", done = true}}}}}}
 end

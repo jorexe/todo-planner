@@ -75,10 +75,10 @@ return function(player)
   local progress = summary_row.todo_factory_progress.caption
   assert(progress[1] == "todo.factory-progress" and progress[2] == "2" and progress[3] == "3")
   assert(math.abs(card().todo_factory_info.todo_factory_bar.value - 2 / 3) < 0.01)
-  -- A narrow screen moves the card into the form, above the save buttons, and keeps the choice.
+  -- A narrow screen moves the card into the form, after the production card, and keeps the choice.
   editor_gui.resize{index = player.index, gui = player.gui, force = player.force,
     display_resolution = {width = 800, height = 600}, display_scale = 1}
-  assert(card().parent == pane() and card().get_index_in_parent() < pane().todo_finish_warning.get_index_in_parent())
+  assert(card().parent == pane() and card().get_index_in_parent() == pane().todo_production.get_index_in_parent() + 1)
   assert(dropdown().selected_index == 2 and dropdown().items[2] == "Gears" and card().todo_factory_info.visible)
   editor_gui.resize(player)
   assert(card().parent.name == "todo_side" and dropdown().selected_index == 2)
@@ -100,6 +100,12 @@ return function(player)
   click(row(plain.id).todo_edit)
   assert(dropdown().selected_index == 2 and open_button().enabled)
   assert(open_button().tooltip[1] == "todo.factory-open-help")
+  -- Any unsaved edit disables it, rather than letting the click fail.
+  pane().todo_description.text = "Draft"
+  changed(pane().todo_description)
+  assert(not open_button().enabled and open_button().tooltip[1] == "todo.factory-save-to-open")
+  click(find(pane(), "todo_reload_editor"))
+  assert(open_button().enabled)
   click(open_button())
   assert(opened()[2] == 11 and not editor() and not window())
   assert(shown(), "Factory Planner's window must stay shown")
@@ -124,6 +130,23 @@ return function(player)
   assert(tasks.get(plain.id).factory == nil)
   set("deleted", nil)
 
+  -- Many products are capped, with a count of the rest.
+  set("many", true)
+  assert(tasks.update(plain.id, {factory = {id = 11, player_index = 1, name = "Gears"}}))
+  click(row(plain.id).todo_edit)
+  local products = card().todo_factory_info.todo_factory_summary.todo_factory_products.children
+  assert(#products == 6 and products[5].type == "sprite-button" and products[6].caption == "+2")
+  runtime.closed{player_index = player.index, element = editor()}
+  set("many", nil)
+
+  -- An archived factory stays linked and says so.
+  assert(tasks.update(plain.id, {factory = {id = 12, player_index = 1, name = "Old smelting"}}))
+  click(row(plain.id).todo_edit)
+  local archived = dropdown().items[dropdown().selected_index]
+  assert(archived[1] == "todo.factory-archived" and archived[2] == "Old smelting")
+  runtime.closed{player_index = player.index, element = editor()}
+  assert(tasks.update(plain.id, {factory = false}))
+
   -- A player without open factories is told why the list is empty.
   set("empty", true)
   click(row(plain.id).todo_edit)
@@ -138,7 +161,8 @@ return function(player)
   click(row(plain.id).todo_edit)
   local foreign = dropdown().items[dropdown().selected_index]
   assert(foreign[1] == "todo.factory-owner" and card().todo_factory_info.visible)
-  assert(card().todo_factory_status.caption[1] == "todo.factory-owner-only" and not open_button().visible)
+  assert(card().todo_factory_status.caption[1] == "todo.factory-owner-only")
+  assert(not open_button().enabled and open_button().tooltip[1] == "todo.factory-owner-only")
   runtime.closed{player_index = player.index, element = editor()}
 
   -- The pinned tasks panel has the same button.
