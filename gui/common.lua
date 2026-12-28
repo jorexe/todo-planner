@@ -15,6 +15,14 @@ function M.is_preserving(index)
   return preserving[index] == true
 end
 
+-- Cards beside the editor form (production, Factory Planner) need a wide screen, otherwise they go in the form.
+local side_min_width = 960
+
+function M.editor_column(pane, player)
+  local wide = player.display_resolution.width / player.display_scale >= side_min_width
+  return wide and pane.parent.todo_side or pane
+end
+
 -- Runs action while runtime.closed ignores our windows losing player.opened.
 local function while_preserving(player, action)
   local previous = preserving[player.index]

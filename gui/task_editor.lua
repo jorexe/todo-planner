@@ -43,6 +43,7 @@ function M.resize(player)
   pane.style.top_padding = 12
   pane.style.maximal_height = math.max(180, math.min(570, player.display_resolution.height / player.display_scale - 150))
   refresh_preview(player)
+  factory_link.layout(pane, player)
   production_fields.layout(pane, player)
 end
 
@@ -150,12 +151,14 @@ function M.open(player, id, parent_id, back)
     body.style.horizontal_spacing = 12
     location_preview.create(body, "todo_location_side")
     body.add{type = "scroll-pane", name = "todo_editor", direction = "vertical"}
+    body.add{type = "flow", name = "todo_side", direction = "vertical"}.style.vertical_spacing = 12
     frame.auto_center = true
   end
   local pane = holder(player)
   if not pane then return end
   frame.todo_editor_header.todo_editor_heading.caption = {id and "todo.details" or "todo.new"}
   pane.clear()
+  frame.todo_body.todo_side.clear()
   local task = id and tasks.get(id)
   local prefs = store.player(player.index)
   prefs.selected_id = task and task.id or nil
@@ -192,6 +195,7 @@ function M.open(player, id, parent_id, back)
     selected_index = (task and task.priority or 0) + 1}.style.width = 144
   if not (task and task.parent_id) and not parent_id then planet_field(pane, player, task) end
   factory_link.create(pane, player, task and task.factory)
+  production_fields.layout(pane, player)
   local warning = pane.add{type = "label", name = "todo_finish_warning", caption = ""}
   warning.style.font_color = {r = 1, g = 0.75, b = 0.25}
   warning.style.single_line = false
@@ -421,7 +425,8 @@ function M.save(player)
     position = tags.position, surface_index = tags.surface_index, production = target
   }
   if pane.todo_planet then changes.surface_scope = pane.todo_planet.tags.values[pane.todo_planet.selected_index] end
-  if pane.todo_factory then changes.factory = factory_link.selected(pane) end
+  local factory = factory_link.selected(pane)
+  if factory ~= nil then changes.factory = factory end
   local task, err
   if tags.task_id == 0 then
     task, err = tasks.create(changes.title, player, game.tick, parent_id or nil, false, changes)

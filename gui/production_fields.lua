@@ -5,16 +5,18 @@ local common = require("gui.common")
 local store = require("scripts.storage")
 local M = {}
 
+local factory_card_height = 130
+
 function M.element(pane)
-  return pane.parent.todo_production or pane.todo_production
+  local side = pane.parent.todo_side
+  return side and side.todo_production or pane.todo_production
 end
 
-local function host(pane, player)
-  return player.display_resolution.width / player.display_scale >= 960 and pane.parent or pane
-end
-
-local function ingredient_height(player)
-  return math.max(120, math.min(360, player.display_resolution.height / player.display_scale - 260))
+-- The Factory Planner card shares the side column, so the ingredient list leaves it room.
+local function ingredient_height(pane, player)
+  local column = M.element(pane).parent
+  local reserved = column ~= pane and column.todo_factory_card and factory_card_height or 0
+  return math.max(120, math.min(360, player.display_resolution.height / player.display_scale - 260 - reserved))
 end
 
 local function set_draft(pane, value)
@@ -136,9 +138,9 @@ end
 function M.render(pane, value, player)
   local existing = M.element(pane)
   if existing then existing.destroy() end
-  local parent = host(pane, player)
+  local parent = common.editor_column(pane, player)
   local fields = parent.add{type = "frame", name = "todo_production", direction = "vertical", style = "inside_shallow_frame",
-    index = parent == pane and 4 or nil}
+    index = parent == pane and 4 or 1}
   fields.style.width = 300
   fields.style.padding = 12
   local heading = fields.add{type = "flow", name = "todo_target_header", direction = "horizontal"}
@@ -160,7 +162,7 @@ function M.render(pane, value, player)
   count.style.width = 234
   local list = fields.add{type = "scroll-pane", name = "todo_ingredients", direction = "vertical"}
   list.style.width = 270
-  list.style.maximal_height = ingredient_height(player)
+  list.style.maximal_height = ingredient_height(pane, player)
   local error_label = fields.add{type = "label", name = "todo_plan_error", caption = ""}
   error_label.style.single_line = false
   error_label.style.maximal_width = 270
@@ -169,8 +171,8 @@ function M.render(pane, value, player)
 end
 
 function M.layout(pane, player)
-  if M.element(pane).parent ~= host(pane, player) then M.render(pane, pane.tags.production, player) end
-  M.element(pane).todo_ingredients.style.maximal_height = ingredient_height(player)
+  if M.element(pane).parent ~= common.editor_column(pane, player) then M.render(pane, pane.tags.production, player) end
+  M.element(pane).todo_ingredients.style.maximal_height = ingredient_height(pane, player)
 end
 
 function M.set_target(pane, player, kind, name, label)

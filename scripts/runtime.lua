@@ -15,7 +15,7 @@ local filter = require("scripts.task_filter")
 local undo = require("scripts.undo")
 local toast = require("gui.toast")
 local M = {}
-local gui_revision = 35
+local gui_revision = 36
 local finishing = {DONE = true, IGNORED = true}
 
 local function open_list(player)

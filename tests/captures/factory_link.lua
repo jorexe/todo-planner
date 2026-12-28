@@ -28,7 +28,8 @@ local shots = {
 local function seed(player)
   local circuits = assert(tasks.create("[item=electronic-circuit] Green circuits", player, game.tick, nil, false))
   assert(tasks.update(circuits.id, {factory = {id = 12, player_index = player.index,
-    name = "[item=electronic-circuit] Green circuits"}}))
+    name = "[item=electronic-circuit] Green circuits"}, production = {type = "item", name = "electronic-circuit",
+    recipe = "electronic-circuit", quantity = 1}}))
   assert(tasks.create("Copper cable", player, game.tick, circuits.id, false))
   assert(tasks.create("[item=iron-chest] Chest wagon ratios", player, game.tick, nil, false))
   local prefs = store.player(player.index)

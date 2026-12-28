@@ -67,8 +67,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - `integrations/factory_planner.lua`: optional link to Factory Planner through its `fp-interface` remote
   interface (`get_factories`, `export_factory`, `open_factory`, from FP 2.1.24). `task.factory` is
   `{id, player_index, name}` (name cached for when FP is missing). FP raises no change events (its maintainer
-  asked mods to poll), so factories are read when shown: the editor section (`gui/factory_link.lua`) exports
-  on open and on selection; list and panel rows only use the cached name. Only open (non-archived) factories
+  asked mods to poll), so factories are read when shown: the editor card (`gui/factory_link.lua`, in the side
+  column under the production card, see `common.editor_column`) exports on open and on selection; list and
+  panel rows only use the cached name. Only open (non-archived) factories
   are offered, and only the linking player gets the open button (FP refuses other players' factories).
   `runtime.open_factory` calls it inside `common.hand_over`, so our closed handler doesn't reopen a page over
   Factory Planner's window. Tests use a stand-in run by the fixture mod (`tests/factory_planner_fixture.lua`,

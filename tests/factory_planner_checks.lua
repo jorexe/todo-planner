@@ -2,6 +2,8 @@ local runtime = require("scripts.runtime")
 local tasks = require("scripts.task_manager")
 local store = require("scripts.storage")
 local factory_planner = require("integrations.factory_planner")
+local factory_link = require("gui.factory_link")
+local editor_gui = require("gui.task_editor")
 local tree_renderer = require("gui.task_tree")
 local panel_renderer = require("gui.compact_panel")
 
@@ -24,12 +26,15 @@ return function(player)
   local function window() return player.gui.screen.todo_manager_window end
   local function editor() return player.gui.screen.todo_manager_editor end
   local function pane() return editor().todo_body.todo_editor end
+  local function card() return factory_link.card(pane()) end
+  local function dropdown() return card().todo_factory_row.todo_factory end
+  local function open_button() return card().todo_factory_row.todo_open_factory end
   local function row(id) return tree_renderer.rows(window().todo_tree)["task_" .. id] end
   local function choose(caption)
-    for index, item in ipairs(pane().todo_factory.items) do
+    for index, item in ipairs(dropdown().items) do
       if item == caption or (type(item) == "table" and (item[1] == caption or item[2] == caption)) then
-        pane().todo_factory.selected_index = index
-        changed(pane().todo_factory)
+        dropdown().selected_index = index
+        changed(dropdown())
         return
       end
     end
@@ -46,7 +51,7 @@ return function(player)
   local plain = assert(tasks.get(store.get().next_id - 1))
   runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
-  assert(not pane().todo_factory, "The section needs Factory Planner or an existing link")
+  assert(not card(), "The card needs Factory Planner or an existing link")
   runtime.closed{player_index = player.index, element = editor()}
 
   remote.call(fixture, "install")
@@ -57,17 +62,28 @@ return function(player)
   assert(summary.done == 2 and summary.total == 3, "Lines are counted through subfloors")
   assert(#summary.products == 1 and summary.products[1] == "item/iron-gear-wheel")
 
-  -- Linking from the editor shows the factory and saves the link with the task.
+  -- Without a link the card only offers the factories, beside the form on a wide screen.
   click(row(plain.id).todo_edit)
-  assert(#pane().todo_factory.items == 2 and not pane().todo_factory_info.visible)
+  assert(card().parent.name == "todo_side")
+  assert(#dropdown().items == 2 and not card().todo_factory_info.visible)
+  assert(not open_button().visible and not card().todo_factory_status.visible)
+
+  -- Choosing a factory shows its products and progress; it opens once the task is saved.
   choose("Gears")
-  local info = pane().todo_factory_info
-  assert(info.visible and info.todo_factory_products.caption == "[img=item/iron-gear-wheel]")
-  local progress = info.todo_factory_status.caption
+  local summary_row = card().todo_factory_info.todo_factory_summary
+  assert(card().todo_factory_info.visible and summary_row.todo_factory_products.children[1].sprite == "item/iron-gear-wheel")
+  local progress = summary_row.todo_factory_progress.caption
   assert(progress[1] == "todo.factory-progress" and progress[2] == "2" and progress[3] == "3")
-  assert(info.todo_open_factory.visible)
-  click(find(pane(), "todo_open_factory"))
-  assert(pane().todo_error.caption[1] == "todo.error-unsaved_changes" and #opened() == 0)
+  assert(math.abs(card().todo_factory_info.todo_factory_bar.value - 2 / 3) < 0.01)
+  -- A narrow screen moves the card into the form, above the save buttons, and keeps the choice.
+  editor_gui.resize{index = player.index, gui = player.gui, force = player.force,
+    display_resolution = {width = 800, height = 600}, display_scale = 1}
+  assert(card().parent == pane() and card().get_index_in_parent() < pane().todo_finish_warning.get_index_in_parent())
+  assert(dropdown().selected_index == 2 and dropdown().items[2] == "Gears" and card().todo_factory_info.visible)
+  editor_gui.resize(player)
+  assert(card().parent.name == "todo_side" and dropdown().selected_index == 2)
+  assert(open_button().visible and not open_button().enabled)
+  assert(open_button().tooltip[1] == "todo.factory-save-to-open")
   click(find(pane(), "todo_save"))
   local link = tasks.get(plain.id).factory
   assert(link.id == 11 and link.player_index == 1 and link.name == "Gears")
@@ -82,8 +98,9 @@ return function(player)
 
   runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
-  assert(pane().todo_factory.selected_index == 2)
-  click(find(pane(), "todo_open_factory"))
+  assert(dropdown().selected_index == 2 and open_button().enabled)
+  assert(open_button().tooltip[1] == "todo.factory-open-help")
+  click(open_button())
   assert(opened()[2] == 11 and not editor() and not window())
   assert(shown(), "Factory Planner's window must stay shown")
   close_fake()
@@ -92,7 +109,7 @@ return function(player)
   set("refuse", true)
   runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
-  click(find(pane(), "todo_open_factory"))
+  click(open_button())
   assert(editor() and pane().todo_error.caption[1] == "todo.error-factory_open")
   set("refuse", nil)
 
@@ -100,20 +117,28 @@ return function(player)
   set("deleted", true)
   runtime.closed{player_index = player.index, element = editor()}
   click(row(plain.id).todo_edit)
-  assert(pane().todo_factory_info.todo_factory_status.caption[1] == "todo.factory-missing")
-  assert(not pane().todo_factory_info.todo_open_factory.visible)
+  assert(card().todo_factory_status.caption[1] == "todo.factory-missing" and not card().todo_factory_info.visible)
+  assert(open_button().visible and not open_button().enabled)
   choose("todo.factory-none")
   click(find(pane(), "todo_save"))
   assert(tasks.get(plain.id).factory == nil)
   set("deleted", nil)
 
-  -- Another player's link is kept, readable, and only its owner can open it.
+  -- A player without open factories is told why the list is empty.
+  set("empty", true)
+  click(row(plain.id).todo_edit)
+  assert(card().todo_factory_status.caption[1] == "todo.factory-empty")
+  runtime.closed{player_index = player.index, element = editor()}
+  set("empty", nil)
+
+  -- Another player's link is kept and readable, and only its owner can open it.
   assert(tasks.update(plain.id, {factory = {id = 11, player_index = 2, name = "Gears"}}))
   runtime.refresh()
   assert(not row(plain.id).todo_show_factory.visible)
   click(row(plain.id).todo_edit)
-  local foreign = pane().todo_factory.items[pane().todo_factory.selected_index]
-  assert(foreign[1] == "todo.factory-owner" and pane().todo_factory_info.todo_factory_status.caption[1] == "todo.factory-missing")
+  local foreign = dropdown().items[dropdown().selected_index]
+  assert(foreign[1] == "todo.factory-owner" and card().todo_factory_info.visible)
+  assert(card().todo_factory_status.caption[1] == "todo.factory-owner-only" and not open_button().visible)
   runtime.closed{player_index = player.index, element = editor()}
 
   -- The pinned tasks panel has the same button.
@@ -131,7 +156,8 @@ return function(player)
   runtime.refresh()
   assert(not row(plain.id).todo_show_factory.visible and not pinned().todo_show_factory.visible)
   click(row(plain.id).todo_edit)
-  assert(pane().todo_factory_info.todo_factory_status.caption[1] == "todo.factory-unavailable")
+  assert(card().todo_factory_status.caption[1] == "todo.factory-unavailable")
+  assert(open_button().visible and not open_button().enabled)
   runtime.closed{player_index = player.index, element = editor()}
   runtime.closed{player_index = player.index, element = window()}
   assert(tasks.delete(plain.id))

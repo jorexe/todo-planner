@@ -14,8 +14,9 @@ local function toggle(player)
   player.opened = frame.visible and frame or nil
 end
 
-local function export_factory(player_index, id)
-  if player_index ~= 1 or id ~= 11 or state.deleted then return nil end
+-- Any player may read a factory, as with Factory Planner; only its owner opens it.
+local function export_factory(_, id)
+  if id ~= 11 or state.deleted then return nil end
   return {id = 11, name = "Gears", items = {
       {class = "FactoryItem", category = "product", proto = {name = "iron-gear-wheel", category = "item"}},
       {class = "FactoryItem", category = "ingredient", proto = {name = "iron-plate", category = "item"}}},
@@ -26,6 +27,7 @@ end
 local interface = {
   get_factories = function(player_index)
     if player_index ~= 1 then return nil end
+    if state.empty then return {} end
     return {{id = 11, name = "Gears", district = "Nauvis", archived = false},
       {id = 12, name = "Old smelting", district = "Nauvis", archived = true}}
   end,
