@@ -21,7 +21,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from build import MOD_NAME, stage  # noqa: E402
-from validate import locale_references, lua_files, validate_locales  # noqa: E402
+from validate import locale_references, lua_files, validate_changelog, validate_locales  # noqa: E402
 
 FACTORIO = Path(os.environ.get("FACTORIO_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Factorio"))
 BINARY = FACTORIO / "bin" / "x64" / "factorio.exe"
@@ -95,9 +95,10 @@ def upgrade_steps(work, original_control):
 
 
 def check_locales():
-    """The locale half of validate.py; its Lua syntax check needs liblua5.2.so.0, which Windows lacks."""
+    """validate.py without its Lua syntax check, which needs liblua5.2.so.0 (Windows lacks it)."""
     languages = validate_locales(locale_references(lua_files()))
-    print(f"Locale catalogs ({len(languages)} languages) : OK", flush=True)
+    validate_changelog()
+    print(f"Locale catalogs ({len(languages)} languages) and changelog.txt : OK", flush=True)
 
 
 def test():

@@ -101,7 +101,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   version; create the entry with the next version number if the top one is already published). Keep Factorio's
   format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
   `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
-  date and the same version in `info.json`.
+  date and the same version in `info.json`. `tools/validate.py` (`changelog_errors`) checks Factorio's format
+  (https://lua-api.factorio.com/latest/auxiliary/changelog-format.html) and its recognised categories; it runs
+  in `build.sh check`, `tools/windows.py test`, `tests/test_changelog.py` and `publish.py release`.
 - **Portal text:** a PR that adds a user-facing feature also updates `docs/mod-portal.md`, and the summary
   (`info.json` `description`) when the feature is a headline one or an integration with another mod, so a
   release never has to catch up.
