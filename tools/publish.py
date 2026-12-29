@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 from build import ROOT, metadata, package
+from validate import changelog_errors
 
 API = "https://mods.factorio.com/api"
 USER_AGENT = "todo-planner-publish/1.0 (+https://github.com/jorexe/todo-planner)"
@@ -73,7 +74,8 @@ def git(*arguments):
 
 def check_release(info):
     version, date = changelog_head()
-    problems = []
+    changelog = (ROOT / "changelog.txt").read_text(encoding="utf-8")
+    problems = [f"changelog.txt {error}" for error in changelog_errors(changelog)]
     if version != info["version"]:
         problems.append(f"changelog.txt starts with {version}, info.json says {info['version']}")
     if date != time.strftime("%Y-%m-%d"):

@@ -24,7 +24,9 @@ def validate():
         finally:
             lua.lua_close(state)
     languages = validate_locales(locale_references(files))
-    print(f"Syntaxe Lua 5.2 : {len(files)} fichiers OK ; traductions ({len(languages)} langues) : OK", flush=True)
+    validate_changelog()
+    print(f"Syntaxe Lua 5.2 : {len(files)} fichiers OK ; traductions ({len(languages)} langues) : OK ; "
+          "changelog.txt : OK", flush=True)
 
 
 def lua_files():
@@ -59,6 +61,88 @@ def validate_locales(references):
             raise RuntimeError(f"The {language} catalog does not have the same keys as English: "
                                f"{sorted(keys ^ catalogs['en'])}")
     return languages
+
+
+# https://lua-api.factorio.com/latest/auxiliary/changelog-format.html
+CHANGELOG_SEPARATOR = "-" * 99
+CHANGELOG_CATEGORIES = {
+    "Major Features", "Features", "Minor Features", "Graphics", "Sounds", "Optimizations", "Balancing",
+    "Combat Balancing", "Circuit Network", "Changes", "Bugfixes", "Modding", "Scripting", "Gui", "Control",
+    "Translation", "Debug", "Ease of use", "Info", "Locale", "Compatibility"}
+CHANGELOG_MAX_VERSION_PART = 65535
+
+
+def validate_changelog():
+    errors = changelog_errors((ROOT / "changelog.txt").read_text(encoding="utf-8"))
+    if errors:
+        raise RuntimeError("changelog.txt does not follow Factorio's format:\n" + "\n".join(errors))
+
+
+def changelog_errors(text):
+    state = {"versions": set(), "section": None, "after_separator": False}
+    errors = []
+    for number, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
+        error = changelog_line_error(state, line)
+        if error:
+            errors.append(f"line {number}: {error}")
+    return errors
+
+
+def changelog_line_error(state, line):
+    if "\t" in line or line != line.rstrip():
+        return "tabs and trailing spaces are not allowed"
+    if line == CHANGELOG_SEPARATOR:
+        state["section"], state["after_separator"] = None, True
+        return None
+    if state["after_separator"]:
+        state["after_separator"] = False
+        state["section"] = {"date": False, "category": None, "entry": False, "lines": set()}
+        return version_error(state["versions"], line)
+    if not line:
+        return None
+    if state["section"] is None:
+        return "a version section starts with a line of 99 dashes"
+    return section_line_error(state["section"], line)
+
+
+def version_error(versions, line):
+    match = re.fullmatch(r"Version: (\d+)\.(\d+)\.(\d+)", line)
+    if not match:
+        return "the line after the dashes must be 'Version: x.y.z'"
+    version = tuple(int(part) for part in match.groups())
+    if version == (0, 0, 0) or max(version) > CHANGELOG_MAX_VERSION_PART:
+        return f"invalid version {match.group(0)[9:]}"
+    if version in versions:
+        return f"version {match.group(0)[9:]} appears twice"
+    versions.add(version)
+    return None
+
+
+def section_line_error(section, line):
+    if line.startswith("Date: "):
+        duplicate, section["date"] = section["date"], True
+        return "only one Date line per version" if duplicate else None
+    if re.fullmatch(r"  \S.*:", line):
+        section["category"], section["entry"] = line[2:-1], False
+        return None if section["category"] in CHANGELOG_CATEGORIES else f"unknown category '{section['category']}'"
+    if re.fullmatch(r"    - \S.*", line):
+        return entry_line_error(section, line, continuation=False)
+    if re.fullmatch(r"      \S.*", line):
+        return entry_line_error(section, line, continuation=True)
+    return "expected 'Date: ', a category (2 spaces), an entry (4 spaces and '- ') or a continuation (6 spaces)"
+
+
+def entry_line_error(section, line, continuation):
+    if section["category"] is None:
+        return "entries go under a category"
+    if continuation and not section["entry"]:
+        return "a continuation line follows an entry"
+    key = (section["category"], line.strip())
+    if key in section["lines"]:
+        return f"duplicate line in {section['category']}"
+    section["lines"].add(key)
+    section["entry"] = True
+    return None
 
 
 if __name__ == "__main__":
