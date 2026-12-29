@@ -31,11 +31,14 @@ function M.read(pane)
   return {type = value.type, name = value.name, recipe = value.recipe, quantity = value.quantity}
 end
 
+-- The drop-down leaves room for its two 28 px tool buttons in the card's 276 px content width.
+local recipe_width = 212
+
 function M.refresh_info(pane)
   local row = M.element(pane).todo_recipe_row
   local children = row.visible and tasks.has_children(pane.tags.task_id)
   row.todo_recipe.tooltip = children and {"todo.production-children-unchanged"} or ""
-  row.todo_recipe.style.width = 238
+  row.todo_recipe.style.width = recipe_width
 end
 
 function M.refresh(pane, player)
@@ -74,10 +77,9 @@ function M.refresh(pane, player)
   local recipe_row = fields.todo_recipe_row
   recipe_row.todo_recipe.items = labels
   recipe_row.todo_recipe.selected_index = selected
-  recipe_row.visible = value ~= false and value ~= nil and value.type ~= "recipe" and (#candidates > 1 or #names > 2)
-  local filter = fields.todo_target_header.todo_filter_recipes
-  filter.visible = value ~= false and value ~= nil and value.type ~= "recipe" and #candidates > 0
-  filter.toggled = show_locked
+  -- Shown whenever there are recipes, even one: the locked-recipes filter beside it must stay reachable.
+  recipe_row.visible = value ~= false and value ~= nil and value.type ~= "recipe" and #candidates > 0
+  recipe_row.todo_filter_recipes.toggled = show_locked
   M.refresh_info(pane)
   fields.tags = {recipe_names = names}
   local draft, err = M.read(pane)
@@ -86,9 +88,10 @@ function M.refresh(pane, player)
   fields.todo_ingredient_heading.visible = plan ~= nil
   fields.todo_ingredient_heading.todo_ingredient_count.caption = plan and {"todo.production-ingredients", #plan.ingredients} or ""
   recipe_row.todo_recipe_factopedia.enabled = plan ~= nil
+  recipe_row.todo_recipe_factopedia.tooltip = {plan and "todo.open-recipe-factopedia" or "todo.choose-recipe-for-factopedia"}
   fields.todo_target_header.todo_recipe_factopedia.visible = not recipe_row.visible and plan ~= nil
-  local header_buttons = (fields.todo_target_header.todo_recipe_factopedia.visible and 1 or 0) + (filter.visible and 1 or 0)
-  fields.todo_target_header.todo_target_name.style.width = 270 - header_buttons * 36
+  local header_book = fields.todo_target_header.todo_recipe_factopedia.visible
+  fields.todo_target_header.todo_target_name.style.width = 270 - (header_book and 36 or 0)
   fields.todo_plan_error.caption = err and {"todo.error-" .. err} or ""
   local list = fields.todo_ingredients
   local queued = {}
@@ -149,13 +152,13 @@ function M.render(pane, value, player)
   label.style.single_line = false
   label.style.width = 270
   common.sprite(heading, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
-  common.sprite(heading, "filter_recipes", "todo-planner-locked-recipes", nil, {"todo.show-locked-help"})
   local recipe_row = fields.add{type = "flow", name = "todo_recipe_row", direction = "horizontal"}
   recipe_row.style.vertical_align = "center"
   local recipes = recipe_row.add{type = "drop-down", name = "todo_recipe", items = {{"todo.production-choose-recipe"}}, selected_index = 1,
     tags = {todo_action = "production_recipe"}}
-  recipes.style.width = 238
-  common.sprite(recipe_row, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
+  recipes.style.width = recipe_width
+  common.field_sprite(recipe_row, "filter_recipes", "virtual-signal/signal-lock", nil, {"todo.show-locked-help"})
+  common.field_sprite(recipe_row, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
   local ingredient_heading = fields.add{type = "flow", name = "todo_ingredient_heading", direction = "horizontal"}
   ingredient_heading.style.vertical_align = "center"
   local count = ingredient_heading.add{type = "label", name = "todo_ingredient_count", style = "heading_2_label"}

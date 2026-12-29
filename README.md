@@ -67,8 +67,10 @@ Factory Planner is an optional dependency. With [Factory Planner](https://mods.f
 task to one of your factories (archived ones are not listed). It shows how many recipes the factory has and its
 products (unless they are just the task's own goal), read from Factory Planner whenever the editor opens. The
 card's Factory Planner button (once the task is saved), or the one on the task's row and pinned card, opens it
-there. Factories belong to one player: others see the link, but only the player who linked it can open it. A
-deleted factory is reported in the editor and can be unlinked. Without Factory Planner none of this shows, and
+there; Todo Planner's window stays open behind it and gets the focus back when you close Factory Planner.
+Factories belong to one player: others see the link, but only the player who linked it can open it. A factory
+archived after linking is only named as archived (its details are not read), and a deleted factory is reported in
+the editor and can be unlinked. Without Factory Planner none of this shows, and
 links are kept for when it is back. Links are not exported, since factory IDs only mean something in their own save.
 
 ## Data and rules

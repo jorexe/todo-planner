@@ -57,9 +57,10 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
 - `data.lua` also defines the `todo-planner-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
-  cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
-  `todo-planner-*` names and Factory Planner's `fp_*` sprites. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
-  pinned tasks panel, which sizes rows by depth.
+  cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`); `common.sprite` accepts `todo-planner-*`
+  names, sprite paths such as `virtual-signal/signal-lock` and Factory Planner's `fp_*` sprites. Small icon buttons
+  are `common.button_size` (24, the vanilla size) everywhere except the pinned tasks panel, which sizes rows by
+  depth, and buttons beside a drop-down (`common.field_sprite`, 28 like the drop-down).
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
   `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
   stack of editor pages to return to on save/close (`runtime.leave_page`).
@@ -71,8 +72,11 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   column under the production card, see `common.editor_column`) exports on open and on selection; list and
   panel rows only use the cached name. Only open (non-archived) factories
   are offered, and only the linking player gets the open button (FP refuses other players' factories).
-  `runtime.open_factory` calls it inside `common.hand_over`, so our closed handler doesn't reopen a page over
-  Factory Planner's window. Tests use a stand-in run by the fixture mod (`tests/factory_planner_fixture.lua`,
+  `factory_planner.read` checks `get_factories` first and never exports archived factories (FP 2.1.24 crashes on
+  some of them, the crash is caught and shown as unreadable). `runtime.open_factory` calls it inside
+  `common.hand_over`, so our closed handler doesn't reopen a page over Factory Planner's window; our windows stay
+  open behind FP's, and `runtime.short_tick` (every 10 ticks) gives the focus back to the one that had it
+  (`prefs.factory_return`) once FP's window is hidden and nothing else is opened. Tests use a stand-in run by the fixture mod (`tests/factory_planner_fixture.lua`,
   checks in `tests/factory_planner_checks.lua`); check the real mod in game.
 
 ## Conventions

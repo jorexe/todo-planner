@@ -35,16 +35,16 @@ data:extend{{
 }}
 
 -- The side menu glyphs fill only the middle of their 64 px tile and are drawn light for dark buttons:
--- crop them to the glyph so they read at button size, and darken the ones used on light tool buttons.
-local dark = {r = 0.13, g = 0.13, b = 0.13}
+-- crop them to the glyph, and draw the ones on light tool buttons smaller (16 px, like the base game's tool
+-- button glyphs) and in their colour.
+local tool_glyph = {r = 29 / 255, g = 28 / 255, b = 29 / 255}
 
-local function side_menu_icon(name, row, tint)
+local function side_menu_icon(name, row, tint, scale)
   return {type = "sprite", name = name, filename = "__core__/graphics/side-menu-buttons.png", priority = "high",
-    x = 14, y = row * 64 + 14, size = 36, scale = 0.5, tint = tint, flags = {"gui-icon"}}
+    x = 14, y = row * 64 + 14, size = 36, scale = scale or 0.5, tint = tint, flags = {"gui-icon"}}
 end
 
 data:extend{
   side_menu_icon("todo-planner-settings", 6),
-  side_menu_icon("todo-planner-factoriopedia", 10, dark),
-  side_menu_icon("todo-planner-locked-recipes", 11, dark)
+  side_menu_icon("todo-planner-factoriopedia", 10, tool_glyph, 0.45)
 }

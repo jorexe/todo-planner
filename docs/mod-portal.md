@@ -46,7 +46,8 @@ Save a location with any task, preview it in the editor and open it on the map.
 
 With [Factory Planner](https://mods.factorio.com/mod/factoryplanner) 2.1.24 or newer, link a task to one of your
 factories. The editor shows its products and how many recipes it has, and the task list and the pinned tasks
-panel get a button that opens the factory in Factory Planner. Archived factories are not offered.
+panel get a button that opens the factory in Factory Planner, with Todo Planner's window waiting behind it.
+Archived factories are not offered.
 
 ## Your plan lives in your save
 

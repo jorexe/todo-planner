@@ -25,12 +25,11 @@ function M.factories(player)
   return result
 end
 
--- A factory can exist and still fail to export (Factory Planner 2.1.24 fails on some archived factories).
-function M.exists(link)
+-- Factory Planner's own list entry for a link, nil once the factory is deleted.
+local function listed(link)
   for _, factory in ipairs(call("get_factories", link.player_index) or {}) do
-    if factory.id == link.id then return true end
+    if factory.id == link.id then return factory end
   end
-  return false
 end
 
 -- Archived factories are left out: the link is for plans the player is still building.
@@ -67,11 +66,19 @@ local function product_sprites(factory)
   return sprites
 end
 
-function M.summary(link)
+local function summary(link)
   local factory = call("export_factory", link.player_index, link.id)
   if type(factory) ~= "table" then return nil end
   return {name = factory.name or link.name, products = product_sprites(factory),
     recipes = count_recipes(factory.top_floor or {})}
+end
+
+-- nil when the factory is gone. Archived factories are not exported: their details aren't needed, and Factory
+-- Planner 2.1.24 fails to export some of them. An export can still fail, which leaves summary nil.
+function M.read(link)
+  local factory = listed(link)
+  if not factory then return nil end
+  return {archived = factory.archived == true, summary = not factory.archived and summary(link) or nil}
 end
 
 function M.owned(player, link)
@@ -81,6 +88,9 @@ end
 function M.open(player, link)
   return M.owned(player, link) and call("open_factory", player.index, link.id) == true
 end
+
+-- Factory Planner's main window, which it keeps and hides when closed.
+M.window_name = "fp_frame_main_dialog"
 
 function M.sprite()
   return helpers.is_valid_sprite_path("fp_mod_gui") and "fp_mod_gui" or "utility/change_recipe"

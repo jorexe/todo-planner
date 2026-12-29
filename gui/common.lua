@@ -3,6 +3,8 @@ local preserving = {}
 
 -- Vanilla size of frame action and tool buttons; every small icon button of the mod uses it.
 M.button_size = 24
+-- Tool buttons beside a drop-down match its height, as in the base game.
+M.field_button_size = 28
 
 M.status_colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
@@ -94,6 +96,12 @@ function M.sprite(parent, action, sprite, id, tooltip)
     tags = M.tags(action, id)}
   button.style.size = {M.button_size, M.button_size}
   if not parent.tags.todo_header then button.style.padding = 2 end
+  return button
+end
+
+function M.field_sprite(parent, action, sprite, id, tooltip)
+  local button = M.sprite(parent, action, sprite, id, tooltip)
+  button.style.size = {M.field_button_size, M.field_button_size}
   return button
 end
 

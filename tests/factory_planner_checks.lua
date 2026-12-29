@@ -40,7 +40,11 @@ return function(player)
     end
     error("Factory missing in selector: " .. caption)
   end
-  local function close_fake() remote.call(fixture, "hide", player.index) end
+  -- Factory Planner closes (Escape); a few ticks later our window that had the focus gets it back.
+  local function close_fake()
+    remote.call(fixture, "hide", player.index)
+    runtime.short_tick()
+  end
   -- Factory Planner shows its window, and nothing of ours reopens over it while it does.
   local function shown()
     return remote.call(fixture, "shown", player.index) and #remote.call(fixture, "appeared") == 0
@@ -58,8 +62,16 @@ return function(player)
   assert(factory_planner.available())
   local listed = factory_planner.open_factories(player)
   assert(#listed == 1 and listed[1].id == 11, "Archived factories must not be offered")
-  local summary = assert(factory_planner.summary({id = 11, player_index = 1, name = "Gears"}))
+  local summary = assert(factory_planner.read({id = 11, player_index = 1, name = "Gears"}).summary)
   assert(summary.recipes == 3, "Recipes are counted through subfloors")
+  local function exported(id)
+    for _, value in ipairs(remote.call(fixture, "exported")) do if value == id then return true end end
+    return false
+  end
+  local archived_state = assert(factory_planner.read({id = 12, player_index = 1, name = "Old smelting"}))
+  assert(archived_state.archived and archived_state.summary == nil)
+  assert(not exported(12), "Archived factories are not exported")
+  assert(factory_planner.read({id = 99, player_index = 1, name = "Gone"}) == nil)
   assert(#summary.products == 1 and summary.products[1] == "item/iron-gear-wheel")
 
   -- Without a link the card only offers the factories, beside the form on a wide screen.
@@ -88,15 +100,17 @@ return function(player)
   local link = tasks.get(plain.id).factory
   assert(link.id == 11 and link.player_index == 1 and link.name == "Gears")
 
-  -- The list opens it, and Factory Planner's window replaces ours.
+  -- The list opens it in Factory Planner and stays behind it, then gets the focus back.
   local button = row(plain.id).todo_show_factory
   assert(button.visible and button.tooltip[1] == "todo.factory-open-help")
   click(button)
-  assert(opened()[1] == 11 and not window() and not editor())
+  assert(opened()[1] == 11 and window() and window().visible and not editor())
   assert(shown(), "Factory Planner's window must stay shown")
+  runtime.short_tick()
+  assert(shown(), "Nothing takes the focus while Factory Planner is open")
   close_fake()
+  assert(player.opened == window(), "The list gets the focus back")
 
-  runtime.command{player_index = player.index}
   click(row(plain.id).todo_edit)
   assert(dropdown().selected_index == 2 and open_button().enabled)
   assert(open_button().tooltip[1] == "todo.factory-open-help")
@@ -107,9 +121,20 @@ return function(player)
   click(find(pane(), "todo_reload_editor"))
   assert(open_button().enabled)
   click(open_button())
-  assert(opened()[2] == 11 and not editor() and not window())
+  assert(opened()[2] == 11 and editor() and editor().visible)
   assert(shown(), "Factory Planner's window must stay shown")
   close_fake()
+  assert(player.opened == editor() and dropdown().selected_index == 2, "The editor gets the focus back")
+
+  -- When Factory Planner closes because something else opens, that keeps the focus.
+  click(open_button())
+  remote.call(fixture, "hide", player.index)
+  local other = player.gui.screen.add{type = "frame", name = "todo_test_other_window"}
+  player.opened = other
+  runtime.short_tick()
+  assert(player.opened == other and store.player(player.index).factory_return == nil)
+  other.destroy()
+  player.opened = editor()
 
   -- A refusal (open dialogs in Factory Planner) keeps our windows.
   set("refuse", true)
@@ -154,11 +179,15 @@ return function(player)
   runtime.closed{player_index = player.index, element = editor()}
   assert(tasks.update(plain.id, {production = false}))
 
-  -- An archived factory stays linked and says so.
+  -- An archived factory stays linked and says so, without being exported (the stand-in fails on it, like
+  -- Factory Planner 2.1.24 on some archived factories), and still opens.
   assert(tasks.update(plain.id, {factory = {id = 12, player_index = 1, name = "Old smelting"}}))
   click(row(plain.id).todo_edit)
   local archived = dropdown().items[dropdown().selected_index]
   assert(archived[1] == "todo.factory-archived" and archived[2] == "Old smelting")
+  assert(card().todo_factory_status.caption[1] == "todo.factory-archived-info" and not card().todo_factory_info.visible)
+  assert(not exported(12))
+  assert(open_button().enabled)
   runtime.closed{player_index = player.index, element = editor()}
   assert(tasks.update(plain.id, {factory = false}))
 

@@ -1,7 +1,7 @@
 -- A stand-in for Factory Planner's "fp-interface" (2.1.24), run by the fixture mod so that, as with the real mod,
 -- its window and on_gui_closed handler live in another Lua state. One open and one archived factory.
-local state = {opened = {}, appeared = {}}
-local frame_name = "todo_fake_factory_planner"
+local state = {opened = {}, appeared = {}, exported = {}}
+local frame_name = "fp_frame_main_dialog"  -- the real window's name: Todo Planner watches it
 
 -- Mirrors Factory Planner's main_dialog.toggle: shown windows become player.opened, closing one hides it.
 local function toggle(player)
@@ -30,6 +30,8 @@ end
 
 -- Any player may read a factory, as with Factory Planner; only its owner opens it.
 local function export_factory(_, id)
+  state.exported[#state.exported + 1] = id
+  if id == 12 then error("export failed") end  -- as Factory Planner 2.1.24 does for some archived factories
   if id ~= 11 or state.deleted then return nil end
   if state.broken then error("export failed") end  -- as Factory Planner 2.1.24 does for some archived factories
   return {id = 11, name = "Gears", items = items(),
@@ -38,8 +40,7 @@ local function export_factory(_, id)
 end
 
 local interface = {
-  get_factories = function(player_index)
-    if player_index ~= 1 then return nil end
+  get_factories = function()  -- every player has the same factories here, so others' links read like their owners'
     if state.empty then return {} end
     local archived = {id = 12, name = "Old smelting", district = "Nauvis", archived = true}
     if state.deleted then return {archived} end
@@ -72,13 +73,14 @@ end)
 
 remote.add_interface("todo-factory-planner-fixture", {
   install = function()
-    state = {opened = {}, appeared = {}}
+    state = {opened = {}, appeared = {}, exported = {}}
     remote.add_interface("fp-interface", interface)
   end,
   uninstall = function() remote.remove_interface("fp-interface") end,
   set = function(key, value) state[key] = value end,
   opened = function() return state.opened end,
   appeared = function() return state.appeared end,
+  exported = function() return state.exported end,
   shown = function(player_index)
     local frame = game.get_player(player_index).gui.screen[frame_name]
     return frame ~= nil and frame.visible and game.get_player(player_index).opened == frame

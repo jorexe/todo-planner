@@ -8,7 +8,8 @@ reviews against it.
 ## Principles
 
 - **Vanilla first.** Use the base game's styles: `inside_shallow_frame` cards, `heading_2_label` headings,
-  `tool_button` icon buttons (`common.sprite`, `common.button_size`), `frame_action_button` in headers,
+  `tool_button` icon buttons (`common.sprite`, `common.button_size`; `common.field_sprite` beside a drop-down),
+  `frame_action_button` in headers,
   `transparent_slot` for item icons, `confirm_button` only for the primary action. Reuse the colours already in
   use (status colours in `gui/common.lua`, the editor's warning orange and error red, grey hints).
 - **One primary action per window.** In the editor that is Save. Secondary actions are small icon buttons with a
@@ -22,8 +23,12 @@ reviews against it.
 - **Explain, don't fail.** Disable an action that can't run yet and say why in its tooltip ("Save the task to open
   this factory"), rather than letting the click fail with an error. Errors are for things the player couldn't
   foresee.
-- **Reference sizes.** Small icon buttons 24 (`common.button_size`, padding 2); item icons 28 (`transparent_slot`);
-  editor cards 300 wide with padding 12 (276 of content); a drop-down beside a button 238; the form column 340.
+- **Reference sizes.** Small icon buttons 24 (`common.button_size`, padding 2), but 28 beside a drop-down to match
+  its height (`common.field_button_size`); item icons 28 (`transparent_slot`); editor cards 300 wide with padding
+  12 (276 of content); a drop-down beside one 28 button 244, beside two 212 (both fill the 276); the form column 340.
+- **Icons.** Glyphs on light tool buttons are about 16 px and dark (the base game's tool glyph colour), not bold
+  side-menu pictograms. Pick icons whose meaning is plain (a padlock for locked recipes, not a flask), and put a
+  filter or action next to what it acts on.
 - **Text.** Sentence case. Short labels and buttons; messages that explain something are full sentences. Every
   string is a locale key in all 12 languages.
 

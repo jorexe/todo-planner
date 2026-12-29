@@ -15,7 +15,7 @@ script.on_event(defines.events.on_gui_selection_state_changed, runtime.productio
 script.on_event(defines.events.on_gui_text_changed, runtime.production_changed)
 script.on_event(defines.events.on_gui_value_changed, runtime.setting_changed)
 script.on_event(defines.events.on_string_translated, runtime.translated)
-script.on_nth_tick(10, runtime.translation_tick)
+script.on_nth_tick(10, runtime.short_tick)
 script.on_nth_tick(60, runtime.toast_tick)
 script.on_event(defines.events.on_gui_closed, runtime.closed)
 script.on_event(defines.events.on_gui_location_changed, runtime.moved)

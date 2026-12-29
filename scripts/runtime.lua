@@ -15,7 +15,7 @@ local filter = require("scripts.task_filter")
 local undo = require("scripts.undo")
 local toast = require("gui.toast")
 local M = {}
-local gui_revision = 36
+local gui_revision = 37
 local finishing = {DONE = true, IGNORED = true}
 
 local function open_list(player)
@@ -270,13 +270,25 @@ local function open_factory(player, task, from_editor)
   if from_editor and not editor.can_leave(player) then return end
   local link = task and task.factory
   if not link then return end
+  local focused = player.opened_gui_type == defines.gui_type.custom and common.owns(player.opened) and player.opened
   if not common.hand_over(player, function() return factory_planner.open(player, link) end) then
     if from_editor then editor.error(player, "factory_open") else player.print({"todo.error-factory_open"}) end
     return
   end
-  editor.close(player)
-  window.close(player)
-  settings.close(player)
+  -- Our windows stay behind Factory Planner's; the focused one gets the focus back once it closes.
+  store.player(player.index).factory_return = focused and focused.name or nil
+end
+
+-- Checked a few ticks later rather than in on_gui_closed: when Factory Planner closes because the player opens
+-- something else (an entity, another mod's window), taking player.opened there would get in its way.
+local function return_from_factory(player)
+  local prefs = store.player(player.index)
+  if not prefs.factory_return then return end
+  local frame = player.gui.screen[prefs.factory_return]
+  local planner = player.gui.screen[factory_planner.window_name]
+  if frame and frame.visible and planner and planner.visible then return end
+  prefs.factory_return = nil
+  if frame and frame.visible and player.opened == nil then player.opened = frame end
 end
 
 local function close_toast(player)
@@ -439,11 +451,12 @@ function M.translated(event)
   if titles.translated(event) then M.refresh() end
 end
 
-function M.translation_tick()
+function M.short_tick()
   M.ensure_ready()
   for _, player in pairs(game.connected_players) do
     editor.retry_translation(player)
     titles.retry(player)
+    return_from_factory(player)
   end
 end
 

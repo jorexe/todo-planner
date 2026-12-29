@@ -3,7 +3,7 @@ local factory_planner = require("integrations.factory_planner")
 local M = {}
 local card_width = 300
 local content_width = 276
-local dropdown_width = 238
+local dropdown_width = 244  -- with the 28 px button: the card's 276 px content width
 local product_size = 28
 local max_products = 5
 local warning_color = {r = 1, g = 0.75, b = 0.25}
@@ -61,7 +61,7 @@ local function add_selector(card, player, link)
   local values, items, selected = choices(player, link)
   row.add{type = "drop-down", name = "todo_factory", items = items, selected_index = selected,
     tooltip = {"todo.factory-help"}, tags = {todo_action = "factory_link", values = values}}.style.width = dropdown_width
-  common.sprite(row, "open_factory", factory_planner.sprite())
+  common.field_sprite(row, "open_factory", factory_planner.sprite())
 end
 
 local function add_summary(card)
@@ -126,12 +126,13 @@ local function show_summary(pane, info, summary)
   info.todo_factory_recipes.caption = {"todo.factory-recipes", summary.recipes}
 end
 
-local function status(player, link, summary, exists)
+local function status(player, link, state)
   if not link then
     return #factory_planner.open_factories(player) == 0 and {"todo.factory-empty"} or nil, hint_color
   end
-  if not exists then return {"todo.factory-missing"}, warning_color end
-  if not summary then return {"todo.factory-unreadable"}, warning_color end
+  if not state then return {"todo.factory-missing"}, warning_color end
+  if state.archived then return {"todo.factory-archived-info"}, hint_color end
+  if not state.summary then return {"todo.factory-unreadable"}, warning_color end
   if not factory_planner.owned(player, link) then return {"todo.factory-owner-only", owner_name(link)}, hint_color end
   return nil
 end
@@ -160,10 +161,11 @@ function M.refresh(pane, player)
   local card = M.card(pane)
   if not card then return end
   local link = M.selected(pane)
-  local summary = link and factory_planner.summary(link) or nil
-  local exists = summary ~= nil or (link and factory_planner.exists(link)) or false
+  local state = link and factory_planner.read(link) or nil
+  local summary = state and state.summary
+  local exists = state ~= nil
   show_summary(pane, card.todo_factory_info, summary)
-  local message, color = status(player, link, summary, exists)
+  local message, color = status(player, link, state)
   card.todo_factory_status.visible = message ~= nil
   card.todo_factory_status.caption = message or ""
   card.todo_factory_status.style.font_color = color or hint_color
