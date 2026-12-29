@@ -57,8 +57,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
 - `data.lua` also defines the `todo-planner-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
-  cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`); `common.sprite` accepts `todo-planner-*`
-  names, sprite paths such as `virtual-signal/signal-lock` and Factory Planner's `fp_*` sprites. Small icon buttons
+  cropped side-menu glyphs (`todo-planner-settings`, and `-factoriopedia` and `-locked-recipes` at the base game's
+  16 px dark tool-glyph size); `common.sprite` accepts `todo-planner-*` names, sprite paths and Factory Planner's
+  `fp_*` sprites. Small icon buttons
   are `common.button_size` (24, the vanilla size) everywhere except the pinned tasks panel, which sizes rows by
   depth, and buttons beside a drop-down (`common.field_sprite`, 28 like the drop-down).
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;

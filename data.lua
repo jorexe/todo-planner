@@ -46,5 +46,6 @@ end
 
 data:extend{
   side_menu_icon("todo-planner-settings", 6),
-  side_menu_icon("todo-planner-factoriopedia", 10, tool_glyph, 0.45)
+  side_menu_icon("todo-planner-factoriopedia", 10, tool_glyph, 0.45),
+  side_menu_icon("todo-planner-locked-recipes", 11, tool_glyph, 0.45)
 }

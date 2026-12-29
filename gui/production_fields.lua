@@ -157,7 +157,7 @@ function M.render(pane, value, player)
   local recipes = recipe_row.add{type = "drop-down", name = "todo_recipe", items = {{"todo.production-choose-recipe"}}, selected_index = 1,
     tags = {todo_action = "production_recipe"}}
   recipes.style.width = recipe_width
-  common.field_sprite(recipe_row, "filter_recipes", "virtual-signal/signal-lock", nil, {"todo.show-locked-help"})
+  common.field_sprite(recipe_row, "filter_recipes", "todo-planner-locked-recipes", nil, {"todo.show-locked-help"})
   common.field_sprite(recipe_row, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
   local ingredient_heading = fields.add{type = "flow", name = "todo_ingredient_heading", direction = "horizontal"}
   ingredient_heading.style.vertical_align = "center"

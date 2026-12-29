@@ -27,8 +27,8 @@ reviews against it.
   its height (`common.field_button_size`); item icons 28 (`transparent_slot`); editor cards 300 wide with padding
   12 (276 of content); a drop-down beside one 28 button 244, beside two 212 (both fill the 276); the form column 340.
 - **Icons.** Glyphs on light tool buttons are about 16 px and dark (the base game's tool glyph colour), not bold
-  side-menu pictograms. Pick icons whose meaning is plain (a padlock for locked recipes, not a flask), and put a
-  filter or action next to what it acts on.
+  side-menu pictograms. Prefer icons players know from the base game (the research flask for recipes that need
+  research), and put a filter or action next to what it acts on.
 - **Text.** Sentence case. Short labels and buttons; messages that explain something are full sentences. Every
   string is a locale key in all 12 languages.
 
