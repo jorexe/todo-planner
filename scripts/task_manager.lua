@@ -142,7 +142,17 @@ apply_changes = function(task, changes, expected_revision)
     production, err = resolver.validate(changes.production, task.production)
     if not production then return nil, err end
   end
+  local factory = task.factory
+  if changes.factory == false then
+    factory = nil
+  elseif changes.factory ~= nil then
+    factory = changes.factory
+    if type(factory) ~= "table" or not finite(factory.id) or not finite(factory.player_index)
+        or type(factory.name) ~= "string" then return nil, "invalid_factory" end
+    factory = {id = factory.id, player_index = factory.player_index, name = factory.name}
+  end
   task.production = production
+  task.factory = factory
   task.title = title
   if changes.description ~= nil then task.description = changes.description end
   if changes.status ~= nil and changes.status ~= task.status then

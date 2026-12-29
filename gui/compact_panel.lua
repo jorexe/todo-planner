@@ -5,6 +5,7 @@ local locations = require("scripts.location_manager")
 local resolver = require("scripts.recipe_resolver")
 local mod_gui = require("mod-gui")
 local status_buttons = require("gui.status_buttons")
+local factory_planner = require("integrations.factory_planner")
 local M = {}
 
 local function maximum_width(player)
@@ -41,10 +42,10 @@ local function pinned_entries(roots, pinned)
   return entries
 end
 
-local function render_list(parent, roots, width, pinned)
+local function render_list(parent, roots, width, pinned, player)
   local entries = pinned_entries(roots, pinned)
   local rows, order, cards = M.rows(parent)
-  local rebuild = parent.tags.reminder_layout ~= 7 or #order ~= #entries
+  local rebuild = parent.tags.reminder_layout ~= 8 or #order ~= #entries
   local groups, group, last_children, continuation, counts = {}, nil, {}, {}, {}
   for _, task in pairs(store.get().tasks) do
     if task.parent_id then
@@ -65,7 +66,7 @@ local function render_list(parent, roots, width, pinned)
   if #cards ~= #groups then rebuild = true end
   if rebuild then
     parent.clear()
-    parent.tags = {reminder_layout = 7}
+    parent.tags = {reminder_layout = 8}
     rows = {}
     for _, id in ipairs(groups) do
       local card = parent.add{type = "frame", name = "goal_" .. id, direction = "vertical", style = "inside_shallow_frame"}
@@ -74,6 +75,7 @@ local function render_list(parent, roots, width, pinned)
     end
   end
   local inner_width = width - 32
+  local planner = factory_planner.available()
   for _, id in ipairs(groups) do parent["goal_" .. id].style.width = width - 12 end
   for _, entry in ipairs(entries) do
     local task, root = entry.task, entry.depth == 0
@@ -94,6 +96,7 @@ local function render_list(parent, roots, width, pinned)
         ignored_by_interaction = false, tags = common.tags("edit", task.id)}
       row.add{type = "label", name = "todo_progress", tooltip = {"todo.progress-help"}}
       common.sprite(row, "show_location", "map", task.id, locations.describe(task)).style.size = root and {28, 28} or {22, 22}
+      common.sprite(row, "show_factory", factory_planner.sprite(), task.id).style.size = root and {28, 28} or {22, 22}
       status_buttons.add(row, task.id, status_buttons.active, root and 28 or 22)
       local unpin = common.sprite(row, "pin", "track_button", task.id, {"todo.unpin"})
       unpin.style.size = root and {28, 28} or {22, 22}
@@ -123,6 +126,9 @@ local function render_list(parent, roots, width, pinned)
     row.todo_show_location.visible = located
     row.todo_show_location.enabled = located and game.surfaces[task.surface_index] ~= nil
     row.todo_show_location.tooltip = locations.describe(task)
+    local linked = planner and factory_planner.owned(player, task.factory)
+    row.todo_show_factory.visible = linked
+    row.todo_show_factory.tooltip = linked and {"todo.factory-open-help", task.factory.name} or ""
     local value = task.production
     local target = value and resolver.prototype(value.type, value.name)
     row.todo_edit.sprite = target and value.type .. "/" .. value.name or value and "utility/change_recipe"
@@ -142,7 +148,8 @@ local function render_list(parent, roots, width, pinned)
     row.todo_progress.style.font = "default-bold"
     row.todo_progress.style.font_color = {r = 0.7, g = 0.7, b = 0.7}
     row.todo_title.style.width = inner_width - (root and 42 or indent + 36)
-      - (count and counter_width + 6 or 0) - (located and (root and 34 or 28) or 0) - (root and 34 or 28)
+      - (count and counter_width + 6 or 0) - (located and (root and 34 or 28) or 0)
+      - (linked and (root and 34 or 28) or 0) - (root and 34 or 28)
       - #status_buttons.active * (root and 28 or 22) - 6
     if root then
       local bar = card.todo_progressbar
@@ -191,7 +198,7 @@ function M.render(player)
     end
   end
   frame.todo_panel_tree.style.width = width
-  render_list(frame.todo_panel_tree, roots, width, prefs.pinned)
+  render_list(frame.todo_panel_tree, roots, width, prefs.pinned, player)
 end
 
 function M.change_width(player, delta)

@@ -58,7 +58,22 @@ panel settings are personal to each player.
 
 The editor previews the saved area: **Use my position**, **Remove location** and
 **View on map**. Location changes are applied when saving. Navigating never teleports
-your character and keeps the draft. A deleted surface never deletes the task.
+your character and keeps the draft. A deleted surface never deletes the task. A place your
+force hasn't charted, such as one inside another mod's planning surface, can't be shown in
+remote view, so View on map says so instead of opening a black screen.
+
+## Factory Planner
+
+Factory Planner is an optional dependency. With [Factory Planner](https://mods.factorio.com/mod/factoryplanner)
+2.1.24 or newer, the editor has a **Factory Planner** card (beside the form, or in it on narrow screens) to link the
+task to one of your factories (archived ones are not listed). It shows how many recipes the factory has and its
+products (unless they are just the task's own goal), read from Factory Planner whenever the editor opens. The
+card's Factory Planner button (once the task is saved), or the one on the task's row and pinned card, opens it
+there; Todo Planner's window stays open behind it and gets the focus back when you close Factory Planner.
+Factories belong to one player: others see the link, but only the player who linked it can open it. A factory
+archived after linking is only named as archived (its details are not read), and a deleted factory is reported in
+the editor and can be unlinked. Without Factory Planner none of this shows, and
+links are kept for when it is back. Links are not exported, since factory IDs only mean something in their own save.
 
 ## Data and rules
 

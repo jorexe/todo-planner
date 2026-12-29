@@ -6,6 +6,7 @@ local editor = require("gui.task_editor")
 local common = require("gui.common")
 local locations = require("scripts.location_manager")
 local factopedia = require("integrations.factopedia")
+local factory_planner = require("integrations.factory_planner")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
 local exchange_window = require("gui.exchange_window")
@@ -14,7 +15,7 @@ local filter = require("scripts.task_filter")
 local undo = require("scripts.undo")
 local toast = require("gui.toast")
 local M = {}
-local gui_revision = 35
+local gui_revision = 37
 local finishing = {DONE = true, IGNORED = true}
 
 local function open_list(player)
@@ -264,6 +265,32 @@ local function leave_editor(player, id, parent_id)
   open_editor(player, id, parent_id, back)
 end
 
+-- Factory Planner's window takes over the screen, so ours close once it opens.
+local function open_factory(player, task, from_editor)
+  if from_editor and not editor.can_leave(player) then return end
+  local link = task and task.factory
+  if not link then return end
+  local focused = player.opened_gui_type == defines.gui_type.custom and common.owns(player.opened) and player.opened
+  if not common.hand_over(player, function() return factory_planner.open(player, link) end) then
+    if from_editor then editor.error(player, "factory_open") else player.print({"todo.error-factory_open"}) end
+    return
+  end
+  -- Our windows stay behind Factory Planner's; the focused one gets the focus back once it closes.
+  store.player(player.index).factory_return = focused and focused.name or nil
+end
+
+-- Checked a few ticks later rather than in on_gui_closed: when Factory Planner closes because the player opens
+-- something else (an entity, another mod's window), taking player.opened there would get in its way.
+local function return_from_factory(player)
+  local prefs = store.player(player.index)
+  if not prefs.factory_return then return end
+  local frame = player.gui.screen[prefs.factory_return]
+  local planner = player.gui.screen[factory_planner.window_name]
+  if frame and frame.visible and planner and planner.visible then return end
+  prefs.factory_return = nil
+  if frame and frame.visible and player.opened == nil then player.opened = frame end
+end
+
 local function close_toast(player)
   store.player(player.index).toast = nil
   toast.close(player)
@@ -344,6 +371,8 @@ function M.clicked(event)
   elseif action == "location_clear" then editor.location(player, true)
   elseif action == "location_go" then editor.navigate(player)
   elseif action == "show_factoriopedia" then factopedia.open(player, tasks.get(id))
+  elseif action == "show_factory" then open_factory(player, tasks.get(id), false)
+  elseif action == "open_factory" then open_factory(player, tasks.get(editor.current(player) or 0), true)
   elseif action == "show_location" then
     local task = tasks.get(id)
     if task then
@@ -422,11 +451,12 @@ function M.translated(event)
   if titles.translated(event) then M.refresh() end
 end
 
-function M.translation_tick()
+function M.short_tick()
   M.ensure_ready()
   for _, player in pairs(game.connected_players) do
     editor.retry_translation(player)
     titles.retry(player)
+    return_from_factory(player)
   end
 end
 

@@ -54,7 +54,8 @@ def test(binary):
         target = mods / MOD_NAME
         stage(target)
         shutil.copy2(ROOT / "tests/engine_smoke.lua", target / "engine_smoke.lua")
-        for name in ("model_checks", "production_checks", "production_gui_checks", "factopedia_checks"):
+        for name in ("model_checks", "production_checks", "production_gui_checks", "factopedia_checks",
+                     "factory_planner_checks"):
             shutil.copy2(ROOT / "tests" / f"{name}.lua", target / f"{name}.lua")
         fixture = mods / "todo-production-fixtures"
         fixture.mkdir()
@@ -63,6 +64,7 @@ def test(binary):
             "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]
         }))
         shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
+        shutil.copy2(ROOT / "tests/factory_planner_fixture.lua", fixture / "control.lua")
         with (target / "control.lua").open("a") as control:
             control.write('\nrequire("engine_smoke")\n')
         data = binary.parents[2] / "data"
@@ -79,7 +81,7 @@ def test(binary):
         save = work / "test.zip"
         steps = [
             (["--create", str(save)], ("TODO_STORAGE_WRITTEN",)),
-            (["--test-save", str(save), "--test-ticks", "5"], ("TODO_RELOAD_OK", "TODO_MODEL_OK", "TODO_PRODUCTION_OK", "TODO_PRODUCTION_GUI_OK", "TODO_FACTOPEDIA_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")),
+            (["--test-save", str(save), "--test-ticks", "600"], ("TODO_RELOAD_OK", "TODO_MODEL_OK", "TODO_PRODUCTION_OK", "TODO_PRODUCTION_GUI_OK", "TODO_FACTOPEDIA_OK", "TODO_FACTORY_PLANNER_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")),
         ]
         for arguments, markers in steps:
             result = subprocess.run(common + arguments, env=env, text=True, stdout=subprocess.PIPE,

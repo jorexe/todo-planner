@@ -16,7 +16,8 @@ GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
 
 ## Stack
 
-- Lua 5.2 control-stage mod, Factorio 2.1 API (`storage`, `helpers`, `prototypes`), `mod-gui`. No mod dependencies.
+- Lua 5.2 control-stage mod, Factorio 2.1 API (`storage`, `helpers`, `prototypes`), `mod-gui`. Only optional
+  dependency: `? factoryplanner >= 2.1.24`.
 - Python 3 tooling in `tools/`, no third-party packages.
 
 ## Commands
@@ -25,7 +26,7 @@ Windows with the Steam copy of Factorio (Factorio must be closed):
 
 ```sh
 python -I tools/windows.py test                                   # locale keys + full engine suite, must end with ALL ENGINE TESTS PASSED
-python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/
+python -I tools/windows.py capture tests/captures/ux_dialogs.lua  # GUI screenshots -> tmp/captures/ (--size: narrow screens)
 python -I tools/windows.py install                                # back up and install the working tree into %APPDATA%/Factorio/mods
 python tools/publish.py release --dry-run                         # release checks + build, uploads nothing
 python tools/publish.py release | details | images <folder>       # mod portal (see "Workflow and releases")
@@ -56,13 +57,28 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
 - `data.lua` also defines the `todo-planner-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
-  cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
-  `todo-planner-*` names. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
-  pinned tasks panel, which sizes rows by depth.
+  cropped side-menu glyphs (`todo-planner-settings`, and `-factoriopedia` and `-locked-recipes` at the base game's
+  16 px dark tool-glyph size); `common.sprite` accepts `todo-planner-*` names, sprite paths and Factory Planner's
+  `fp_*` sprites. Small icon buttons
+  are `common.button_size` (24, the vanilla size) everywhere except the pinned tasks panel, which sizes rows by
+  depth, and buttons beside a drop-down (`common.field_sprite`, 28 like the drop-down).
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
   `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
   stack of editor pages to return to on save/close (`runtime.leave_page`).
 - `integrations/factopedia.lua`: Ctrl+Shift+click task creation from hovered prototypes.
+- `integrations/factory_planner.lua`: optional link to Factory Planner through its `fp-interface` remote
+  interface (`get_factories`, `export_factory`, `open_factory`, from FP 2.1.24). `task.factory` is
+  `{id, player_index, name}` (name cached for when FP is missing). FP raises no change events (its maintainer
+  asked mods to poll), so factories are read when shown: the editor card (`gui/factory_link.lua`, in the side
+  column under the production card, see `common.editor_column`) exports on open and on selection; list and
+  panel rows only use the cached name. Only open (non-archived) factories
+  are offered, and only the linking player gets the open button (FP refuses other players' factories).
+  `factory_planner.read` checks `get_factories` first and never exports archived factories (FP 2.1.24 crashes on
+  some of them, the crash is caught and shown as unreadable). `runtime.open_factory` calls it inside
+  `common.hand_over`, so our closed handler doesn't reopen a page over Factory Planner's window; our windows stay
+  open behind FP's, and `runtime.short_tick` (every 10 ticks) gives the focus back to the one that had it
+  (`prefs.factory_return`) once FP's window is hidden and nothing else is opened. Tests use a stand-in run by the fixture mod (`tests/factory_planner_fixture.lua`,
+  checks in `tests/factory_planner_checks.lua`); check the real mod in game.
 
 ## Conventions
 
@@ -86,6 +102,22 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
   `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
   date and the same version in `info.json`.
+
+## GUI changes
+
+UI/UX is part of every task that touches the GUI (a window, card, row, button, tooltip or message), not a final
+polish step. `docs/ui-guidelines.md` holds the rules; the project agent `ui-reviewer` (`.claude/agents/ui-reviewer.md`)
+reviews against them.
+
+1. New UI: sketch the layout and its states first and have `ui-reviewer` review the plan before building it.
+2. Build it with the base game's styles and the mod's existing patterns (cards, `common.sprite`,
+   `common.editor_column`).
+3. Add or update a capture scenario in `tests/captures/` and capture it wide (default) and narrow
+   (`--size 700x800 --out tmp/captures/narrow`, `--size 540x800 --out tmp/captures/narrower`; see the guidelines).
+   Look at the screenshots yourself.
+4. Before the PR, have `ui-reviewer` review the screenshots and the code. Apply what you agree with; the PR says
+   what was reviewed, what changed and what was left out, and why.
+5. The engine tests assert the states (empty, missing, not allowed, too much, wide and narrow).
 
 ## Workflow and releases
 
@@ -114,6 +146,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   `TODO_*_OK` markers that the runners check.
 - Add tests for new behaviour. Fixtures set `store.get().automation = {}` so older expectations about manual
   parent statuses still hold; automation is tested explicitly.
+- `location_manager.navigate` refuses chunks the player's force has not charted (remote view would be black).
+  `engine_smoke.lua` charts the spawn area and waits for it before its checks start, so the runtime step runs
+  with `--test-ticks 600` and finishes early through `script.finish_test()`.
 - `tests/captures/*.lua` are screenshot scenarios for `tools/windows.py capture`; use them to check layout
   changes visually.
 
@@ -123,6 +158,8 @@ python tools/publish.py release | details | images <folder>       # mod portal (
 - An empty tooltip reads back as `nil`; numeric parameters of localised strings read back as strings.
 - Frame styles have no `vertical_spacing` (flows do).
 - The mod's `on_load` replaces the `on_tick` handler; scenarios use `script.on_nth_tick`.
+- An event raised while a mod's code runs (e.g. `on_gui_closed` when a remote call sets `player.opened`) reaches
+  the other mods but not the one running. Test another mod's reactions with a stand-in in a separate mod.
 - Launching the Steam binary with a GUI needs `SteamAppId=427520` in the environment, otherwise Steam
   restarts the game without the command-line arguments.
 

@@ -4,6 +4,7 @@ local locations = require("scripts.location_manager")
 local common = require("gui.common")
 local production_fields = require("gui.production_fields")
 local location_preview = require("gui.location_preview")
+local factory_link = require("gui.factory_link")
 local production = require("scripts.production_manager")
 local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
@@ -43,6 +44,8 @@ function M.resize(player)
   pane.style.maximal_height = math.max(180, math.min(570, player.display_resolution.height / player.display_scale - 150))
   refresh_preview(player)
   production_fields.layout(pane, player)
+  factory_link.layout(pane, player)  -- placed after the production card
+  production_fields.layout(pane, player)  -- the ingredient list leaves room for the card in the side column
 end
 
 local function field(parent, caption, spec)
@@ -149,12 +152,14 @@ function M.open(player, id, parent_id, back)
     body.style.horizontal_spacing = 12
     location_preview.create(body, "todo_location_side")
     body.add{type = "scroll-pane", name = "todo_editor", direction = "vertical"}
+    body.add{type = "flow", name = "todo_side", direction = "vertical"}.style.vertical_spacing = 12
     frame.auto_center = true
   end
   local pane = holder(player)
   if not pane then return end
   frame.todo_editor_header.todo_editor_heading.caption = {id and "todo.details" or "todo.new"}
   pane.clear()
+  frame.todo_body.todo_side.clear()
   local task = id and tasks.get(id)
   local prefs = store.player(player.index)
   prefs.selected_id = task and task.id or nil
@@ -190,6 +195,8 @@ function M.open(player, id, parent_id, back)
   options.add{type = "drop-down", name = "todo_priority", items = priorities,
     selected_index = (task and task.priority or 0) + 1}.style.width = 144
   if not (task and task.parent_id) and not parent_id then planet_field(pane, player, task) end
+  factory_link.create(pane, player, task and task.factory)
+  production_fields.layout(pane, player)
   local warning = pane.add{type = "label", name = "todo_finish_warning", caption = ""}
   warning.style.font_color = {r = 1, g = 0.75, b = 0.25}
   warning.style.single_line = false
@@ -254,6 +261,7 @@ local function mark_dirty(pane)
   local tags = pane.tags
   tags.dirty = true
   pane.tags = tags
+  factory_link.refresh_open(pane)
 end
 
 -- Pages to return to when this one is saved or closed: the editor pages the player came from.
@@ -419,6 +427,8 @@ function M.save(player)
     position = tags.position, surface_index = tags.surface_index, production = target
   }
   if pane.todo_planet then changes.surface_scope = pane.todo_planet.tags.values[pane.todo_planet.selected_index] end
+  local factory = factory_link.selected(pane)
+  if factory ~= nil then changes.factory = factory end
   local task, err
   if tags.task_id == 0 then
     task, err = tasks.create(changes.title, player, game.tick, parent_id or nil, false, changes)
@@ -443,6 +453,7 @@ function M.production_changed(player, element)
   if action == "production_target" then
     local ok, err = production_fields.target_changed(pane, player, element)
     if not ok then M.error(player, err) end
+    factory_link.refresh(pane, player)
   elseif action == "production_recipe" then production_fields.recipe_changed(pane, player)
   elseif action == "recipe_factopedia" then
     local value = pane.tags.production
@@ -451,6 +462,7 @@ function M.production_changed(player, element)
   elseif action == "filter_recipes" then production_fields.filter_recipes(pane, player)
   elseif action == "queue_ingredient" then production_fields.queue_ingredient(pane, player, element.tags.ingredient_index)
   elseif action == "production_title" then production_fields.title_changed(pane)
+  elseif action == "factory_link" then factory_link.refresh(pane, player)
   end
 end
 
@@ -467,6 +479,7 @@ function M.set_target(player, kind, name)
   if pane then
     mark_dirty(pane)
     production_fields.set_target(pane, player, kind, name)
+    factory_link.refresh(pane, player)
   end
 end
 

@@ -10,6 +10,7 @@ local common = require("gui.common")
 local production_checks = require("production_checks")
 local production_gui_checks = require("production_gui_checks")
 local factopedia_checks = require("factopedia_checks")
+local factory_planner_checks = require("factory_planner_checks")
 local mod_gui = require("mod-gui")
 local panel_renderer = require("gui.compact_panel")
 local loaded = false
@@ -217,8 +218,8 @@ local function run_checks()
     for _, element in ipairs(row.children) do
       assert(element.type ~= "checkbox")
       if element.type == "sprite-button" then
-        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "edit"
-          or element.tags.todo_action == "pin")
+        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "show_factory"
+          or element.tags.todo_action == "edit" or element.tags.todo_action == "pin")
       elseif element.name == "todo_title" then
         assert(element.tags.todo_action == "edit" and not element.ignored_by_interaction)
       else assert(not element.tags.todo_action) end
@@ -641,6 +642,8 @@ local function run_checks()
   assert(rows()["task_" .. root.id].todo_show_location.visible)
   assert(rows()["task_" .. root.id].todo_show_location.tooltip[2] == player.surface.name)
   local original_window = frame()
+  assert(locations.charted(player.force, game.surfaces[root.surface_index], root.position),
+    "View on map needs a charted place: the spawn area is charted before the checks start")
   click(rows()["task_" .. root.id].todo_show_location)
   assert(player.controller_type == defines.controllers.remote)
   assert(original_window.valid and frame() == original_window and player.opened == original_window)
@@ -801,10 +804,25 @@ local function run_checks()
   storage.todo_smoke_started = true
 end
 
+-- Charting takes a few ticks, and View on map refuses places the force has not charted.
+local spawn_chunk, spawn_area, chart_ticks = {x = 0, y = 0}, {{-64, -64}, {64, 64}}, 600
+
+local function spawn_charted()
+  local force, surface = game.forces.player, game.surfaces[1]
+  if not storage.todo_smoke_chart_requested then
+    surface.request_to_generate_chunks({0, 0}, 2)
+    surface.force_generate_chunk_requests()
+    force.chart(surface, spawn_area)
+    storage.todo_smoke_chart_requested = true
+  end
+  assert(game.tick < chart_ticks, "The spawn area was not charted in time")
+  return force.is_chunk_charted(surface, spawn_chunk)
+end
+
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
-    assert(store.get().gui_revision == 35)
+    assert(store.get().gui_revision == 37)
     assert(not player.gui.screen.todo_manager_panel, "Legacy empty pinned panel survived reload")
     assert(player.gui.screen.todo_manager_window.todo_tree, "Legacy listing layout survived reload")
     assert(not player.gui.screen.todo_manager_window.todo_content)
@@ -818,7 +836,10 @@ script.on_nth_tick(1, function()
     script.finish_test()
     return
   end
-  if not storage.todo_smoke_started then run_checks() return end
+  if not storage.todo_smoke_started then
+    if spawn_charted() then run_checks() end
+    return
+  end
   assert(storage.todo_smoke_navigation_window.valid)
   assert(game.get_player(1).opened == storage.todo_smoke_navigation_window)
   assert(not game.surfaces[storage.todo_smoke_surface])
@@ -835,6 +856,7 @@ script.on_nth_tick(1, function()
   editor.close(player)
   production_gui_checks(player)
   factopedia_checks(player)
+  factory_planner_checks(player)
   store.player(1).pinned = {}
   local old_panel = player.gui.screen.todo_manager_panel
   old_panel.todo_panel_tree.clear()

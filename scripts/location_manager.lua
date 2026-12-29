@@ -31,10 +31,20 @@ function M.describe(task)
     string.format("%.1f", task.position.x), string.format("%.1f", task.position.y)}
 end
 
+local chunk_size = 32
+
+-- Remote view only draws chunks the player's force has charted. A surface built under another
+-- force, such as a mod's planning surface, stays black there even though a camera can show it.
+function M.charted(force, surface, position)
+  local chunk = {x = math.floor(position.x / chunk_size), y = math.floor(position.y / chunk_size)}
+  return force.is_chunk_charted(surface, chunk)
+end
+
 function M.navigate(player, task)
   if not task.position or not task.surface_index then return nil, "no_location" end
   local surface = game.surfaces[task.surface_index]
   if not surface then return nil, "missing_surface" end
+  if not M.charted(player.force, surface, task.position) then return nil, "not_charted" end
   local ok = pcall(function()
     player.set_controller{
       type = defines.controllers.remote, position = task.position, surface = surface

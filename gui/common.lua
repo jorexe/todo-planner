@@ -3,6 +3,8 @@ local preserving = {}
 
 -- Vanilla size of frame action and tool buttons; every small icon button of the mod uses it.
 M.button_size = 24
+-- Tool buttons beside a drop-down match its height, as in the base game.
+M.field_button_size = 28
 
 M.status_colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
@@ -15,6 +17,24 @@ function M.is_preserving(index)
   return preserving[index] == true
 end
 
+-- Cards beside the editor form (production, Factory Planner) need a wide screen, otherwise they go in the form.
+local side_min_width = 960
+
+function M.editor_column(pane, player)
+  local wide = player.display_resolution.width / player.display_scale >= side_min_width
+  return wide and pane.parent.todo_side or pane
+end
+
+-- Runs action while runtime.closed ignores our windows losing player.opened.
+local function while_preserving(player, action)
+  local previous = preserving[player.index]
+  preserving[player.index] = true
+  local ok, result, err = pcall(action)
+  preserving[player.index] = previous
+  if not ok then error(result) end
+  return result, err
+end
+
 function M.preserve_window(player, action)
   local frame
   for _, name in ipairs({"todo_manager_window", "todo_manager_editor", "todo_manager_production"}) do
@@ -22,16 +42,17 @@ function M.preserve_window(player, action)
     if candidate and player.opened == candidate then frame = candidate break end
   end
   if not frame then return action() end
-  local previous = preserving[player.index]
-  preserving[player.index] = true
-  local ok, result, err = pcall(function()
+  return while_preserving(player, function()
     local value, reason = action()
     if frame.valid then player.opened = frame end
     return value, reason
   end)
-  preserving[player.index] = previous
-  if not ok then error(result) end
-  return result, err
+end
+
+-- Another mod's window takes player.opened: reacting to ours closing (going back a page) would reopen one over it.
+-- The caller closes our windows afterwards.
+function M.hand_over(player, action)
+  return while_preserving(player, action)
 end
 
 function M.target_sprite(task)
@@ -70,11 +91,17 @@ function M.sprite(parent, action, sprite, id, tooltip)
     sprite = light[sprite] or sprite
   end
   local button = parent.add{type = "sprite-button", name = "todo_" .. action,
-    sprite = (sprite:find("/") or sprite:find("^todo%-planner%-")) and sprite or "utility/" .. sprite,
+    sprite = (sprite:find("/") or sprite:find("^todo%-planner%-") or sprite:find("^fp_")) and sprite or "utility/" .. sprite,
     style = parent.tags.todo_header and "frame_action_button" or "tool_button", tooltip = tooltip,
     tags = M.tags(action, id)}
   button.style.size = {M.button_size, M.button_size}
   if not parent.tags.todo_header then button.style.padding = 2 end
+  return button
+end
+
+function M.field_sprite(parent, action, sprite, id, tooltip)
+  local button = M.sprite(parent, action, sprite, id, tooltip)
+  button.style.size = {M.field_button_size, M.field_button_size}
   return button
 end
 

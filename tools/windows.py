@@ -3,7 +3,7 @@
 
 Upstream's tools/build.py refuses Steam binaries; this script runs the same engine steps locally.
     python -I tools/windows.py test
-    python -I tools/windows.py capture tests/captures/ux_dialogs.lua
+    python -I tools/windows.py capture tests/captures/ux_dialogs.lua [--size 900x800]
     python -I tools/windows.py install
 """
 import argparse
@@ -27,10 +27,12 @@ FACTORIO = Path(os.environ.get("FACTORIO_DIR", r"C:\Program Files (x86)\Steam\st
 BINARY = FACTORIO / "bin" / "x64" / "factorio.exe"
 APPDATA = Path(os.environ.get("APPDATA", ""))
 STEAM_APP_ID = "427520"
-ENGINE_TESTS = ("engine_smoke", "model_checks", "production_checks", "production_gui_checks", "factopedia_checks")
+ENGINE_TESTS = ("engine_smoke", "model_checks", "production_checks", "production_gui_checks", "factopedia_checks",
+                "factory_planner_checks")
 RUNTIME_MARKERS = ("TODO_RELOAD_OK", "TODO_MODEL_OK", "TODO_PRODUCTION_OK", "TODO_PRODUCTION_GUI_OK",
-                   "TODO_FACTOPEDIA_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")
+                   "TODO_FACTOPEDIA_OK", "TODO_FACTORY_PLANNER_OK", "TODO_UI_RELOAD_OK", "TODO_RUNTIME_OK")
 CAPTURE_TIMEOUT = 90
+CAPTURE_SIZE = "1280x900"
 
 
 def metadata():
@@ -78,6 +80,7 @@ def add_fixture_mod(mods):
         "name": "todo-production-fixtures", "version": "1.0.0", "title": "Todo production test fixtures",
         "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]}))
     shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
+    shutil.copy2(ROOT / "tests/factory_planner_fixture.lua", fixture / "control.lua")
 
 
 def upgrade_steps(work, original_control):
@@ -114,7 +117,7 @@ def test():
         common = [str(BINARY), "--config", str(write_config(work)), "--mod-directory", str(mods), "--disable-audio"]
         save = work / "test.zip"
         run_engine(common, ["--create", str(save)], ("TODO_STORAGE_WRITTEN",))
-        run_engine(common, ["--test-save", str(save), "--test-ticks", "5"], RUNTIME_MARKERS)
+        run_engine(common, ["--test-save", str(save), "--test-ticks", "600"], RUNTIME_MARKERS)
         for name in ("legacy_seed", "upgrade_checks", "v1_seed", "v1_upgrade_checks"):
             shutil.copy2(ROOT / "tests" / f"{name}.lua", target / f"{name}.lua")
         for control, arguments, marker in upgrade_steps(work, original_control):
@@ -130,8 +133,10 @@ def wait_for(marker, process):
     time.sleep(1)
 
 
-def capture(scenario, output):
-    """Run a scenario (see tests/captures) in an isolated GUI client and copy its screenshots."""
+def capture(scenario, output, size=CAPTURE_SIZE):
+    """Run a scenario (see tests/captures) in an isolated GUI client and copy its screenshots.
+
+    size is the window size; below 960 pixels wide the editor puts its side cards in the form."""
     require_closed_game()
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="todo-capture-") as directory:
@@ -151,7 +156,7 @@ def capture(scenario, output):
         env = dict(os.environ, SteamAppId=STEAM_APP_ID, SteamGameId=STEAM_APP_ID)
         marker = work / "write" / "script-output" / "capture-done.txt"
         with (work / "capture.log").open("w") as log:
-            process = subprocess.Popen(base + ["--window-size", "1280x900", "--load-game", str(work / "test.zip")],
+            process = subprocess.Popen(base + ["--window-size", size, "--load-game", str(work / "test.zip")],
                                        stdout=log, stderr=subprocess.STDOUT, env=env)
             try:
                 wait_for(marker, process)
@@ -217,12 +222,13 @@ def main():
     capture_parser = commands.add_parser("capture", help="take GUI screenshots from a scenario")
     capture_parser.add_argument("scenario", type=Path)
     capture_parser.add_argument("--out", type=Path, default=ROOT / "tmp" / "captures")
+    capture_parser.add_argument("--size", default=CAPTURE_SIZE, help="window size, e.g. 900x800 for a narrow screen")
     commands.add_parser("install", help="package the working tree into the local mods folder")
     args = parser.parse_args()
     if args.command == "test":
         test()
     elif args.command == "capture":
-        capture(args.scenario.resolve(), args.out.resolve())
+        capture(args.scenario.resolve(), args.out.resolve(), args.size)
     else:
         install()
 
