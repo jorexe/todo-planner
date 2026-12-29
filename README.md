@@ -58,7 +58,9 @@ panel settings are personal to each player.
 
 The editor previews the saved area: **Use my position**, **Remove location** and
 **View on map**. Location changes are applied when saving. Navigating never teleports
-your character and keeps the draft. A deleted surface never deletes the task.
+your character and keeps the draft. A deleted surface never deletes the task. A place your
+force hasn't charted, such as one inside another mod's planning surface, can't be shown in
+remote view, so View on map says so instead of opening a black screen.
 
 ## Factory Planner
 

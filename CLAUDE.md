@@ -146,6 +146,9 @@ reviews against them.
   `TODO_*_OK` markers that the runners check.
 - Add tests for new behaviour. Fixtures set `store.get().automation = {}` so older expectations about manual
   parent statuses still hold; automation is tested explicitly.
+- `location_manager.navigate` refuses chunks the player's force has not charted (remote view would be black).
+  `engine_smoke.lua` charts the spawn area and waits for it before its checks start, so the runtime step runs
+  with `--test-ticks 600` and finishes early through `script.finish_test()`.
 - `tests/captures/*.lua` are screenshot scenarios for `tools/windows.py capture`; use them to check layout
   changes visually.
 

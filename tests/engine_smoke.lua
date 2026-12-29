@@ -642,6 +642,8 @@ local function run_checks()
   assert(rows()["task_" .. root.id].todo_show_location.visible)
   assert(rows()["task_" .. root.id].todo_show_location.tooltip[2] == player.surface.name)
   local original_window = frame()
+  assert(locations.charted(player.force, game.surfaces[root.surface_index], root.position),
+    "View on map needs a charted place: the spawn area is charted before the checks start")
   click(rows()["task_" .. root.id].todo_show_location)
   assert(player.controller_type == defines.controllers.remote)
   assert(original_window.valid and frame() == original_window and player.opened == original_window)
@@ -802,6 +804,21 @@ local function run_checks()
   storage.todo_smoke_started = true
 end
 
+-- Charting takes a few ticks, and View on map refuses places the force has not charted.
+local spawn_chunk, spawn_area, chart_ticks = {x = 0, y = 0}, {{-64, -64}, {64, 64}}, 600
+
+local function spawn_charted()
+  local force, surface = game.forces.player, game.surfaces[1]
+  if not storage.todo_smoke_chart_requested then
+    surface.request_to_generate_chunks({0, 0}, 2)
+    surface.force_generate_chunk_requests()
+    force.chart(surface, spawn_area)
+    storage.todo_smoke_chart_requested = true
+  end
+  assert(game.tick < chart_ticks, "The spawn area was not charted in time")
+  return force.is_chunk_charted(surface, spawn_chunk)
+end
+
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
@@ -819,7 +836,10 @@ script.on_nth_tick(1, function()
     script.finish_test()
     return
   end
-  if not storage.todo_smoke_started then run_checks() return end
+  if not storage.todo_smoke_started then
+    if spawn_charted() then run_checks() end
+    return
+  end
   assert(storage.todo_smoke_navigation_window.valid)
   assert(game.get_player(1).opened == storage.todo_smoke_navigation_window)
   assert(not game.surfaces[storage.todo_smoke_surface])

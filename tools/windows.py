@@ -117,7 +117,7 @@ def test():
         common = [str(BINARY), "--config", str(write_config(work)), "--mod-directory", str(mods), "--disable-audio"]
         save = work / "test.zip"
         run_engine(common, ["--create", str(save)], ("TODO_STORAGE_WRITTEN",))
-        run_engine(common, ["--test-save", str(save), "--test-ticks", "5"], RUNTIME_MARKERS)
+        run_engine(common, ["--test-save", str(save), "--test-ticks", "600"], RUNTIME_MARKERS)
         for name in ("legacy_seed", "upgrade_checks", "v1_seed", "v1_upgrade_checks"):
             shutil.copy2(ROOT / "tests" / f"{name}.lua", target / f"{name}.lua")
         for control, arguments, marker in upgrade_steps(work, original_control):
