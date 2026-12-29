@@ -80,13 +80,34 @@ The recipe is only known directly when the hovered prototype is a recipe.
 
 Todo Planner is published at https://mods.factorio.com/mod/todo-planner.
 
-1. On a branch, bump the version in `info.json` and set the version and today's date on the top
-   `changelog.txt` entry. Run the tests, open a pull request and merge it into `main`.
+1. On a branch, go through the release checklist below, bump the version in `info.json` and set the
+   version and today's date on the top `changelog.txt` entry. Run the tests, open a pull request, show
+   the user the changelog entry and the portal text changes, and merge it into `main` once they agree.
 2. From an up-to-date checkout of `main`: `python tools/publish.py release --dry-run`. It refuses to
    continue if the changelog and `info.json` disagree, the entry is not dated today, the version is
    already on the portal, the tree is dirty or `HEAD` is not `origin/main`; then it builds the archive.
 3. `python tools/publish.py release` uploads `dist/todo-planner_<version>.zip` and refreshes the portal
    title, summary (`info.json` description) and description (`docs/mod-portal.md` without its first heading).
+
+### Release checklist
+
+Compare the release with the previous one (`git log <previous release commit>..origin/main`) and check:
+
+- **Changelog:** the top entry covers every user-facing change since the last release, under `Features:`,
+  `Changes:`, `Bugfixes:` or `Info:`. Fixes to changes that were never released don't get an entry.
+- **Portal page** (`docs/mod-portal.md`): every new feature has a section or a line, written for players.
+  The `Details` list (optional mods, minimum versions, languages) is current.
+- **Summary** (`info.json` `description`, shown in the portal's mod list): it names headline features and
+  integrations with other mods. The portal limits it to 500 characters.
+- **Screenshots:** a headline feature has a screenshot in the gallery or on the portal page, taken in game
+  with the real mods it uses. Files go in `docs/images/` on `main` before the page refers to them.
+- **README:** matches the portal page.
+- **Dependencies:** `info.json` declares other mods as optional (`? name >= version`) with the version
+  the feature needs.
+- **Played in game:** the user has tried the GUI changes in their own game.
+
+After `release`, check that the portal lists the version and the new text, then install the released
+archive in place of the local build.
 
 `python tools/publish.py details` only refreshes the portal text, and `python tools/publish.py images <folder>`
 replaces the gallery with the folder's PNG files in file name order. The tool reads a mod portal API key with
