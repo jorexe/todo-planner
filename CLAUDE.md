@@ -102,6 +102,9 @@ python tools/publish.py release | details | images <folder>       # mod portal (
   format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
   `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
   date and the same version in `info.json`.
+- **Portal text:** a PR that adds a user-facing feature also updates `docs/mod-portal.md`, and the summary
+  (`info.json` `description`) when the feature is a headline one or an integration with another mod, so a
+  release never has to catch up.
 
 ## GUI changes
 
@@ -130,8 +133,10 @@ reviews against them.
 - The user plays with the local build: `tools/windows.py install` overwrites the installed
   `todo-planner_<version>.zip` (same name as the portal's). Keep `todo-manager` disabled in the mod list.
 - Merging publishes nothing. **Publish only when the user asks**, from an up-to-date `main`, with
-  `tools/publish.py release` (see `docs/development.md`, "Preparing a release"): bump `info.json`, date the top
-  changelog entry, merge, `release --dry-run`, then `release`. The portal text is `info.json` (title, summary)
+  `tools/publish.py release` (see `docs/development.md`, "Preparing a release"): go through its release
+  checklist (changelog, portal page, summary, screenshots, README, dependencies), bump `info.json`, date the top
+  changelog entry, show the user the changelog entry and the portal changes, merge, `release --dry-run`, then
+  `release`. The portal text is `info.json` (title, summary)
   plus `docs/mod-portal.md` (description, first heading dropped); keep that page in sync with features and run
   `publish.py details` after changing it. Its screenshots are raw GitHub URLs on `main`; the gallery is
   replaced with `publish.py images <folder>`.
